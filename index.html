@@ -190,8 +190,10 @@ details.k-ok>summary{cursor:pointer;color:var(--c);font-weight:600;font-size:.9r
   <div class="field" id="ocrBox"><label>Lecture d'une photo <span class="opt">carnet de santé, carnet numérique, compte rendu imprimé</span></label>
    <div class="btns" style="margin-top:4px"><button type="button" id="ocrBtn">Lire une photo</button></div><input type="file" id="ocrFile" accept="image/*" hidden>
    <details class="more" style="margin-top:8px"><summary class="more2">Lecture par IA (meilleure sur le manuscrit)</summary>
-    <div class="field"><label for="aiProv">Fournisseur</label><select id="aiProv"><option value="local">IA locale sur cet ordinateur (Ollama), rien ne quitte l'ordinateur</option><option value="lmstudio">IA locale compatible OpenAI (LM Studio), rien ne quitte l'ordinateur</option><option value="cloud">IA cloud Anthropic, la photo est envoyée sur internet</option></select></div>
-    <div id="aiLocalBox"><div class="two"><div class="field"><label for="aiUrl">Adresse du serveur local</label><input type="text" id="aiUrl" value="http://localhost:11434"></div><div class="field"><label for="aiModel">Nom du modèle de vision</label><input type="text" id="aiModel" value="qwen2.5vl:7b"></div></div>
+    <div class="field"><label for="aiProv">Fournisseur</label><select id="aiProv"><option value="web">IA dans le navigateur, sans installation, rien ne quitte l'ordinateur</option><option value="local">IA locale sur cet ordinateur (Ollama), rien ne quitte l'ordinateur</option><option value="lmstudio">IA locale compatible OpenAI (LM Studio), rien ne quitte l'ordinateur</option><option value="cloud">IA cloud Anthropic, la photo est envoyée sur internet</option></select></div>
+    <div id="aiWebBox"><div class="field"><label for="aiWebModel">Modèle</label><select id="aiWebModel"><option value="HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM 500M, plus précis, environ 1 Go à télécharger une seule fois</option><option value="HuggingFaceTB/SmolVLM-256M-Instruct">SmolVLM 256M, plus léger, moins précis</option></select></div>
+    <p class="note">Le modèle est téléchargé une fois depuis internet puis conservé par le navigateur. L'image n'est pas envoyée. Navigateur récent requis, Chrome ou Edge avec WebGPU pour une vitesse correcte. Petit modèle, le manuscrit est souvent mal lu, toutes les lignes sont donc proposées décochées et à vérifier avec la photo.</p></div>
+    <div id="aiLocalBox" style="display:none"><div class="two"><div class="field"><label for="aiUrl">Adresse du serveur local</label><input type="text" id="aiUrl" value="http://localhost:11434"></div><div class="field"><label for="aiModel">Nom du modèle de vision</label><input type="text" id="aiModel" value="qwen2.5vl:7b"></div></div>
     <p class="note">Ollama doit être lancé avec l'autorisation de cette page (variable OLLAMA_ORIGINS=*) et le modèle téléchargé (par exemple ollama pull qwen2.5vl:7b). Avec LM Studio, activer le serveur local et l'accès depuis d'autres origines (CORS), adresse http://localhost:1234.</p></div>
     <div id="aiCloudBox" style="display:none"><p class="note">La photo est envoyée au service d'IA d'Anthropic avec votre clé d'API. Ne l'utiliser que si cet envoi est autorisé pour des données de santé, et cadrer la photo sur le tableau des vaccins sans nom de patient.</p>
     <div class="field"><label for="aiKey">Clé d'API</label><input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-..."></div>
@@ -1862,10 +1864,10 @@ function ocrAnalyse(){
 var AI_MODEL="claude-sonnet-5-5";
 var AI_PROMPT="Tu lis la photo d'une page de carnet de vaccination (elle peut être tournée, avec écriture manuscrite, étiquettes autocollantes et tampons). Relève chaque vaccination visible. Pour chaque entrée donne le nom du vaccin tel qu'il est écrit ou imprimé sur l'étiquette, la date sous la forme jj/mm/aaaa (partielle si seule une partie est lisible), le numéro de lot s'il est lisible, et la certitude de lecture, sure, incertaine ou illisible. N'invente rien. Si une date n'est pas lisible, laisse-la vide. Ignore les noms de personnes et les adresses. Réponds uniquement par un JSON de la forme {\"entrees\":[{\"vaccin\":\"\",\"date\":\"\",\"lot\":\"\",\"certitude\":\"\"}],\"remarques\":\"\"}.";
 function aiKey(){var k="";try{k=sessionStorage.getItem("vacc_ai_key")||localStorage.getItem("vacc_ai_key")||"";}catch(e){}return k;}
-function aiPrep(file,cb,err){
+function aiPrep(file,cb,err,mx){
  var img=new Image(),u=URL.createObjectURL(file);
  img.onload=function(){
-  var k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  var k=Math.min(1,(mx||1800)/Math.max(img.width,img.height)),c=document.createElement("canvas");
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
   c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
   cb(c.toDataURL("image/jpeg",0.85).split(",")[1]);
@@ -1908,7 +1910,7 @@ function aiCallLocal(prov,url,model,b64){
  var btn=document.getElementById("aiBtn"),fi=document.getElementById("aiFile"),st=document.getElementById("ocrSt"),ky=document.getElementById("aiKey"),cs=document.getElementById("aiOk"),mm=document.getElementById("aiMem"),pv=document.getElementById("aiProv"),ur=document.getElementById("aiUrl"),md=document.getElementById("aiModel");
  ky.value=aiKey();
  try{var sp=localStorage.getItem("vacc_ai_prov");if(sp)pv.value=sp;var su=localStorage.getItem("vacc_ai_url");if(su)ur.value=su;var sm=localStorage.getItem("vacc_ai_model");if(sm)md.value=sm;}catch(e){}
- function sync(){var c=pv.value==="cloud";document.getElementById("aiCloudBox").style.display=c?"":"none";document.getElementById("aiLocalBox").style.display=c?"none":"";if(!c&&!pv.dataset.u){pv.dataset.u=1;}}
+ function sync(){var v=pv.value;document.getElementById("aiCloudBox").style.display=v==="cloud"?"":"none";document.getElementById("aiLocalBox").style.display=(v==="local"||v==="lmstudio")?"":"none";document.getElementById("aiWebBox").style.display=v==="web"?"":"none";}
  pv.onchange=function(){
   if(pv.value==="lmstudio"&&/11434/.test(ur.value))ur.value="http://localhost:1234";
   if(pv.value==="local"&&/1234/.test(ur.value))ur.value="http://localhost:11434";
@@ -1919,7 +1921,7 @@ function aiCallLocal(prov,url,model,b64){
   if(pv.value==="cloud"){
    if(!cs.checked){st.className="note warn";st.textContent="Cocher d'abord la confirmation d'envoi de l'image, ou choisir une IA locale.";return;}
    if(!ky.value.trim()){st.className="note warn";st.textContent="Saisir la clé d'API.";ky.focus();return;}
-  } else if(!ur.value.trim()||!md.value.trim()){st.className="note warn";st.textContent="Renseigner l'adresse du serveur local et le nom du modèle.";return;}
+  } else if(pv.value!=="web"&&(!ur.value.trim()||!md.value.trim())){st.className="note warn";st.textContent="Renseigner l'adresse du serveur local et le nom du modèle.";return;}
   fi.click();
  };
  fi.onchange=function(){
@@ -1929,6 +1931,18 @@ function aiCallLocal(prov,url,model,b64){
    if(cloud){sessionStorage.setItem("vacc_ai_key",key);if(mm.checked)localStorage.setItem("vacc_ai_key",key);else localStorage.removeItem("vacc_ai_key");}
    else{localStorage.setItem("vacc_ai_url",ur.value.trim());localStorage.setItem("vacc_ai_model",md.value.trim());}
   }catch(e){}
+  if(pv.value==="web"){
+   st.className="note";st.textContent="Préparation de l'image…";
+   var wf=function(m){st.className="note warn";st.textContent="La lecture par l'IA du navigateur a échoué ("+m+"). Essayer un navigateur récent (Chrome ou Edge), le modèle 256M, la lecture par OCR ou la saisie rapide.";};
+   aiPrep(file,function(b64){
+    webRead(document.getElementById("aiWebModel").value,b64,st).then(function(t){
+     var tx=webToText(t);
+     st.className="note";st.textContent=tx?"Lecture terminée. Toutes les lignes sont décochées, vérifier chacune avec la photo avant de la cocher puis d'appliquer.":"Le modèle n'a rien lu d'exploitable sur cette image.";
+     ocrShow(tx);fi.value="";
+    }).catch(function(e){wf((e&&e.message)||"erreur");});
+   },function(){wf("image illisible");},1400);
+   return;
+  }
   st.className="note";st.textContent=cloud?"Envoi de l'image et lecture en cours…":"Lecture par l'IA locale en cours, cela peut prendre une à plusieurs minutes…";
   var fail=function(m){st.className="note warn";st.textContent="La lecture par IA a échoué ("+m+"). "+(cloud?"":"Vérifier que le serveur local tourne, que le modèle est installé et que l'accès depuis cette page est autorisé. ")+"Essayer la lecture locale par OCR ou la saisie rapide.";};
   aiPrep(file,function(b64){
@@ -1940,6 +1954,41 @@ function aiCallLocal(prov,url,model,b64){
   },function(){fail("image illisible");});
  };
 })();
+/* ---------- IA dans le navigateur (Transformers.js, SmolVLM, WebGPU), sans installation ---------- */
+var WEBAI={proc:null,model:null,id:null,T:null};
+function webLoad(id,st){
+ if(WEBAI.model&&WEBAI.id===id)return Promise.resolve();
+ var REV={"HuggingFaceTB/SmolVLM-500M-Instruct":"refs/pr/9","HuggingFaceTB/SmolVLM-256M-Instruct":"refs/pr/11"};
+ var dev=(typeof navigator!=="undefined"&&navigator.gpu)?"webgpu":"wasm";
+ var prog=function(p){if(p&&p.status==="progress"&&p.file)st.textContent="Téléchargement du modèle (première utilisation uniquement) : "+String(p.file).split("/").pop()+" "+Math.round(p.progress||0)+" %";};
+ return import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.2").then(function(T){
+  WEBAI.T=T;
+  return T.AutoProcessor.from_pretrained(id).then(function(proc){
+   var opt=function(rev){var o={dtype:{embed_tokens:"q4",vision_encoder:"q4",decoder_model_merged:"q4"},device:dev,progress_callback:prog};if(rev)o.revision=rev;return o;};
+   return T.AutoModelForVision2Seq.from_pretrained(id,opt(REV[id])).catch(function(){return T.AutoModelForVision2Seq.from_pretrained(id,opt(null));}).then(function(model){WEBAI.proc=proc;WEBAI.model=model;WEBAI.id=id;});
+  });
+ });
+}
+function webRead(id,b64,st){
+ return webLoad(id,st).then(function(){
+  var T=WEBAI.T,proc=WEBAI.proc,model=WEBAI.model;
+  st.textContent="Lecture de l'image par le modèle local du navigateur…";
+  return fetch("data:image/jpeg;base64,"+b64).then(function(r){return r.blob();}).then(function(bl){return T.RawImage.fromBlob(bl);}).then(function(img){
+   var msgs=[{role:"user",content:[{type:"image"},{type:"text",text:"Transcribe the vaccination records visible in this image, one per line, in the form: vaccine name, date (dd/mm/yyyy). Write only what is readable. Do not invent anything."}]}];
+   var text=proc.apply_chat_template(msgs,{add_generation_prompt:true});
+   return proc(text,[img],{do_image_splitting:true}).then(function(inputs){
+    return model.generate(Object.assign({},inputs,{max_new_tokens:400,do_sample:false})).then(function(out){
+     var n=inputs.input_ids.dims.at(-1);
+     return proc.batch_decode(out.slice(null,[n,null]),{skip_special_tokens:true})[0];
+    });
+   });
+  });
+ });
+}
+function webToText(t){
+ return String(t||"").split(/\r?\n/).map(function(l){return l.replace(/^[\s\-*•\d.)]+(?=[A-Za-zÀ-ÿ])/,"").trim();}).filter(function(l){return l.length>2;}).map(function(l){return l+" [incertaine]";}).join("\n");
+}
+
 /* flux de saisie */
 (function(){
  var T=document.getElementById("dobT"),H=document.getElementById("dob"),E=document.getElementById("dobErr");

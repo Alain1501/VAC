@@ -28,6 +28,7 @@ Outil HTML autonome, sans serveur. Un seul fichier, `index.html`.
 4. Mettre à jour la date de la source dans l'outil si besoin (texte « fichiers fournis le … »). Les correspondances entre vaccins et produits sont faites par numéro CIS dans l'outil. Vérifier qu'un produit retiré du marché n'est pas encore proposé.
 
 ## IA de lecture de photo
+- IA dans le navigateur (réglage par défaut) : aucune installation. Au premier usage, le navigateur télécharge le moteur (jsDelivr) et le modèle SmolVLM (Hugging Face), environ 1 Go pour le modèle 500M, puis les conserve. L'image ne quitte pas l'ordinateur. Chrome ou Edge récents conseillés (WebGPU). Qualité limitée sur le manuscrit, toutes les lignes sont proposées décochées.
 - IA locale (Ollama, LM Studio) : l'adresse de la page doit être autorisée côté serveur. Pour Ollama, définir `OLLAMA_ORIGINS` avec l'adresse du site, par exemple `https://VOTRE-COMPTE.github.io`.
 - IA cloud : chaque utilisateur saisit sa propre clé d'API. Ne jamais écrire de clé dans `index.html` ni dans le dépôt.
 
