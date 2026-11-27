@@ -112,9 +112,16 @@ h3.cat b{font-weight:600}
 .rx{margin-top:6px;padding:7px 11px;background:color-mix(in srgb,var(--c) 9%,#fff);border-radius:5px;font-size:.86rem}
 .rxbox{margin-top:26px;border:1px solid #a9b6c4;border-radius:var(--radius);padding:16px 18px;background:#fff}
 .rxbox h3{margin-top:0}
-.rxhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px;border-bottom:1.5px solid var(--ink);margin-bottom:8px}
+.rxhead{display:flex;justify-content:flex-start;align-items:flex-start;gap:16px;padding-bottom:10px;border-bottom:1.5px solid var(--ink);margin-bottom:8px}
+.sheet{background:#fff;border:1px solid #b9c3ce;box-shadow:0 1px 8px rgba(20,40,60,.10);padding:22px 28px 18px;margin:12px 0 10px}
+.sheet .rxpat{border:1px solid var(--ink);padding:8px 12px;margin:6px 0 14px}
+.sheet .rxpat input{width:calc(100% - 70px);margin-left:8px;border:0;border-bottom:1px dotted #8a97a5;background:transparent;font:inherit;padding:2px 4px}
+.sheet .rxnee{font-size:.88rem;margin-top:2px}
+.rxtitle{text-align:center;letter-spacing:.18em;font-weight:700;font-size:.9rem;margin:6px 0 10px}
+.sheet textarea{border:0;background:transparent;padding:0;min-height:280px;font:.92rem/1.55 Arial,Helvetica,sans-serif}
+.rxsig{margin:22px 0 0 auto;width:230px;border-top:1px solid var(--ink);padding-top:4px;font-size:.8rem;text-align:center}
 .rxhead img{max-height:60px;max-width:190px;display:block}
-.rxpr{text-align:right;font-size:.86rem;line-height:1.45}
+.rxpr{text-align:left;font-size:.86rem;line-height:1.45}
 .rxdate{text-align:right;font-size:.86rem;margin-bottom:6px}
 .rxbox textarea{width:100%;min-height:170px;font:.9rem/1.6 "Segoe UI",system-ui,sans-serif;border:1px solid #c3cbd4;border-radius:6px;padding:9px;background:#fcfdfe;resize:vertical}
 .costbox{margin-top:18px;border-top:1px solid #c3cbd4;padding-top:12px}.costbox h4{margin:0 0 8px;font-size:1rem}.covbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;font-size:.88rem}.covbar select{margin-left:6px;padding:4px 6px}.covbar .chk{display:flex;gap:5px;align-items:center}table.cost{width:100%;border-collapse:collapse;font-size:.86rem;margin:6px 0}table.cost th,table.cost td{border-bottom:1px solid #e1e6ec;padding:5px 7px;text-align:left;vertical-align:top}table.cost small{display:block;color:#5b6773}.st{font-weight:600;font-size:.82rem}.st-reco{color:#0f6b3a}.st-disc{color:#8a5a00}.st-ci{color:#a12626}.st-ok,.st-none{color:#5b6773}.k-hsh{border-color:#6a4c93}table.prod select{max-width:100%;padding:3px 5px;font:inherit;font-size:.85rem}.k-extra{border-color:#6a4c93}.xrm{padding:1px 8px;font-size:.78rem;margin-left:6px}.pickbar{display:flex;gap:8px;margin:2px 0 8px}
@@ -510,14 +517,15 @@ function evaluate(P){
   if(ageM<2){OK(nm,"Primovaccination à débuter à 2 mois (8 semaines).",ref);}
   else if(ageM<72){
    var exp=ageM>=11?3:(ageM>=4?2:1);
-   if(d<exp)R(nm+" (hexavalent DTCaP-Hib-HBV)","Schéma attendu à cet âge "+plural(exp,"dose")+" (2 mois, 4 mois, rappel à 11 mois). "+plural(d,"dose")+" documentée"+(d>1?"s":"")+". Rattrapage avec 3 doses, intervalles minimaux de 2 mois puis 6 mois, rappel DTCaP à 6 ans. Le vaccin hexavalent n'est pas indiqué après 36 mois (utiliser DTCaP et vaccins séparés).",ref);
+   if(d<exp&&ageM>=36)R(nm+" (DTCaP, primovaccination)","Aucune primovaccination complète documentée ("+plural(d,"dose")+"). Rattrapage de 1 à 5 ans (tableau 4.5.1) avec 3 doses de vaccin tétravalent DTCaP à doses entières, intervalles minimaux de 2 mois puis 6 mois, rappel à 6 ans (ou entre 11 et 13 ans si la dernière injection a lieu à 4 ans ou plus). Le vaccin hexavalent n'est pas indiqué après 36 mois, Haemophilus influenzae b (1 dose) et hépatite B (3 doses) se prescrivent séparément.",ref);
+   else if(d<exp)R(nm+" (hexavalent DTCaP-Hib-HBV)","Schéma attendu à cet âge "+plural(exp,"dose")+" (2 mois, 4 mois, rappel à 11 mois). "+plural(d,"dose")+" documentée"+(d>1?"s":"")+". Rattrapage avec 3 doses, intervalles minimaux de 2 mois puis 6 mois, rappel DTCaP à 6 ans. Le vaccin hexavalent n'est pas indiqué après 36 mois (utiliser DTCaP et vaccins séparés). Un vaccin tétravalent DTCaP peut être choisi à la place de l'hexavalent, avec Haemophilus influenzae b et hépatite B prescrits séparément.",ref);
    else OK(nm,"Schéma à jour pour l'âge. Rappel DTCaP à 6 ans.",ref);
   } else if(ageY<=10){
-   if(d<3)R(nm+" (DTCaP)","Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, rappel entre 11 et 13 ans.",ref);
+   if(d<3)R(nm+" (DTCaP, primovaccination)","Rattrapage jusqu'à 3 doses de vaccin tétravalent DTCaP à doses entières (tableau 4.5.1, 6 à 13 ans), intervalles minimaux de 2 mois puis 6 mois, rappel entre 11 et 13 ans (ou à 25 ans si la dernière injection a lieu à 11 ans ou plus). Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.",ref);
    else if(d===3)R("DTCaP, rappel de 6 ans","Rappel à 6 ans avec un vaccin à doses entières (DTCaP).",ref);
    else OK(nm,"Rappel de 6 ans fait. Prochain rappel dTcaP entre 11 et 13 ans.",ref);
   } else if(ageY<=13){
-   if(d<3)R(nm,"Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois (tableau 4.5.1).",ref);
+   if(d<3)R(nm+" (DTCaP, primovaccination)","Rattrapage jusqu'à 3 doses de vaccin tétravalent DTCaP à doses entières (tableau 4.5.1, 6 à 13 ans), intervalles minimaux de 2 mois puis 6 mois, puis recalage sur le calendrier avec rappel à 25 ans. Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.",ref);
    else if(last&&last>=addY(dob,11))OK(nm,"Rappel de 11 à 13 ans fait. Prochain rappel dTcaP à 25 ans.",ref);
    else R("dTcaP, rappel de 11 à 13 ans","Rappel entre 11 et 13 ans avec un vaccin dTcaP (DTCaP si le rappel de 6 ans n'a pas été fait).",ref);
   } else {
@@ -1140,8 +1148,8 @@ function vRate(p){var m=p&&/(\d+)\s*%/.exec(p.t||"");return m?+m[1]:null;}
 function famOf(e,P){
  var v=e.v,A=P.ageY,M=P.ageM,L=[];
  function F(o,g,id,lab){L.push({o:o,g:g||null,done:id?P.n(id):0,lab:lab||""});}
- if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v))F(["60645557","62966063","69688620"]);
- else if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v))F(["66543281","69777706"]);
+ if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v)){F(["60645557","62966063","69688620","66543281","69777706"]);L[L.length-1].hexa=true;}
+ else if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v)){var pr_=/primovaccination/.test(v);F(["66543281","69777706"],pr_&&M>=12?[{m:2},{m:6}]:null,pr_?"dtp":null,"");}
  else if(/^dTcaP|^dTP|^Coqueluche \(dTcaP/.test(v))F(["62404793","67619892"],/primovaccination/.test(v)?[{m:2},{m:6}]:(/rattrapage/.test(v)?null:[]),/primovaccination/.test(v)?"dtp":null,/primovaccination/.test(v)?"jusqu'à 3 doses selon le statut":"");
  else if(/^Haemophilus/.test(v))F(["61104024"]);
  else if(/^Hépatite B/.test(v)){if(A>=16)F(["62279329","64646891"],[{m:1},{m:5}],"hepB");else F(["65782652","69352630","62279329"],A>=11?[{m:1},{m:5}]:null,"hepB");}
@@ -1193,15 +1201,17 @@ function rxOf(e,P){
   return s+(pd?" ("+pd.list.length+" dose"+(pd.list.length>1?"s":"")+" à prévoir)":"");
  }).join(" + ");
 }
+var TETRA=["66543281","69777706"];
 function rxPart(e,P,p,i){
  var c=p.c,pd=planDates(P,p.f),s=[],pr=vPres(c);
  s.push(i+". "+(c?vShort(c):p.sel.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)"));
- s.push("   Indication, "+e.v+(p.f.lab?" ("+p.f.lab+")":"")+".");
- s.push("   Posologie, "+(c?vDose(c)+", "+vVoie(c):"selon le résumé des caractéristiques du produit")+".");
+ s.push("   Indication, "+((p.f.hexa&&TETRA.indexOf(p.sel)>-1)?e.v.replace("hexavalent DTCaP-Hib-HBV","vaccin tétravalent DTCaP"):e.v)+(p.f.lab?" ("+p.f.lab+")":"")+".");
+ s.push("   Posologie, "+(c?vDose(c)+" par injection, "+vVoie(c):"selon le résumé des caractéristiques du produit")+".");
  if(pd){
-  s.push("   "+pd.list.map(function(x,k){return (k===0?"Dose "+x.n+" le ":"Dose "+x.n+(k>0?" à partir du ":" le "))+fmt(x.date);}).join(". ")+".");
-  if(pd.list.length<pd.tot)s.push("   "+(p.f.done)+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
- } else s.push("   Schéma et dates, voir la recommandation correspondante ci-dessus (dose et intervalles selon l'âge).");
+  pd.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0?", le ":", à partir du ")+fmt(x.date));});
+  if(p.f.done>0&&pd.list.length<pd.tot)s.push("   "+p.f.done+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
+ } else s.push("   Schéma selon le calendrier vaccinal en vigueur (dose et intervalles selon l'âge).");
+ if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("   Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
  if(e.warn&&e.warn.length)s.push("   Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
  if(pr&&/multidose/i.test(pr.l))s.push("   Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
  else if(pr){var q=pd?pd.list.length:1;s.push("   À délivrer, "+q+" x "+pr.l+(pr.cip?" (CIP "+pr.cip+")":"")+".");}
@@ -1209,10 +1219,12 @@ function rxPart(e,P,p,i){
  if(c&&/Non/.test(c.c))s.push("   Produit déclaré non commercialisé dans la base du médicament, vérifier la disponibilité.");
  return s.join("\n");
 }
+function patLines(P){
+ var nm=document.getElementById("pname").value.trim();
+ return ["Patient"+(nm?" "+nm:" ..............................................."),"Né"+(P.F?"e":"")+" le "+fmt(P.dob)+" ("+ageText(P)+")"+(P.sexKnown?(P.F?", femme":", homme"):"")];
+}
 function buildRx(P,out){
- var L=[],i=1,nm=document.getElementById("pname").value.trim();
- L.push("Patient"+(nm?" "+nm:"")+", "+ageText(P)+(P.sexKnown?(P.F?", femme":", homme"):"")+", né"+(P.F?"e":"")+" le "+fmt(P.dob));
- L.push("");
+ var L=[],i=1;
  ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
   if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
   ps.forEach(function(p){L.push(rxPart(e,P,p,i));L.push("");i++;});
@@ -1333,22 +1345,34 @@ var SEL={};
 function isSel(e,c){var k=e.v;return SEL[k]===undefined?(c==="reco"||c==="extra"):SEL[k];}
 function rxBox(P,out){
  var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
- var head='<div class="rxhead"><div>'+(hasLogo?'<img src="'+PR.logo+'" alt="Logo">':'')+'</div><div class="rxpr">'+(L.length?L.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné</span>')+'</div></div><div class="rxdate">'+esc(dateLine(P))+'</div>';
+ var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(L.length?L.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné</span>')+'</div></div>';
  var warn=(PR.rpps&&PR.rpps.length!==11)?'<p class="note warn">RPPS à vérifier, 11 chiffres attendus.</p>':"";
- return '<div class="rxbox"><h3>Ordonnance</h3>'+head+warn+'<p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, le texte se met à jour. Il reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+'<textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button></div>'+costBlock(P,out).html+'</div>';
+ var pl=patLines(P),nmv=document.getElementById("pname").value.trim();
+ var pat='<div class="rxpat"><label for="rxPat"><b>Patient</b></label><input type="text" id="rxPat" value="'+esc(nmv)+'" placeholder="Nom et prénom, à compléter à la main si laissé vide"><div class="rxnee">'+esc(pl[1])+'</div></div>';
+ return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Le texte reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button><label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
+}
+function rxBlocks(body){
+ return body.split(/\n\s*\n/).map(function(b){return b.replace(/\s+$/,"");}).filter(function(b){return b.trim();}).map(function(b){
+  var ls=b.split("\n"),t=ls.shift();
+  return '<div class="it"><div class="t">'+esc(t)+'</div>'+(ls.length?'<pre>'+esc(ls.join("\n"))+'</pre>':'')+'</div>';
+ }).join("");
 }
 function printRx(){
  if(!LAST)return;
- var P=LAST.P,body=document.getElementById("rxText").value;
- var hl=prHeaderLines().map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>");
+ var P=LAST.P,body=document.getElementById("rxText").value,pl=patLines(P);
+ var cost=document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
+ var L=prHeaderLines();
+ var hl=L.map(function(l,i){return i===0?'<div class="n">'+esc(l)+'</div>':'<div>'+esc(l)+'</div>';}).join("");
  var logo=(PR.logo&&/^data:image\//.test(PR.logo))?'<img src="'+PR.logo+'" alt="">':'';
+ var css='@page{size:A4;margin:15mm 16mm}*{box-sizing:border-box}body{font:11.5pt/1.5 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;gap:16px;align-items:flex-start;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:70px;max-width:200px;display:block}.top .n{font-size:13pt;font-weight:700}.top div{font-size:10.5pt;line-height:1.45}.top .n{font-size:13pt}.dt{text-align:right;margin:14px 0 10px;font-size:11pt}.pat{border:1px solid #000;padding:8px 12px;margin:0 0 18px;font-size:11pt;line-height:1.6}.pat b{font-weight:700}h1{font-size:12pt;letter-spacing:.18em;text-align:center;margin:6px 0 16px;font-weight:700}.it{margin:0 0 14px;break-inside:avoid}.it .t{font-weight:700;font-size:11.5pt}.it pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:2px 0 0;padding-left:0}.sig{margin-top:44px;margin-left:auto;width:230px;border-top:1px solid #000;padding-top:4px;font-size:10pt;text-align:center}.annex{page-break-before:always}.annex h2{font-size:12pt;margin:0 0 4px}.annex .s{font-size:10pt;margin:0 0 12px}.annex pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:0}';
  var w=window.open("","_blank");if(!w)return;
- w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ordonnance</title><style>@page{size:A4;margin:16mm}body{font:12pt/1.55 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:72px;max-width:220px;display:block}.pr{text-align:right;font-size:11pt}.date{text-align:right;margin:18px 0 6px}h1{font-size:14pt;text-align:center;margin:14px 0 18px;letter-spacing:.06em}pre{font:inherit;white-space:pre-wrap;margin:0}.c{font-size:10pt}h2{font-size:11.5pt;margin:20px 0 6px;border-top:1px solid #000;padding-top:10px}.sig{margin-top:50px;text-align:right;font-size:10.5pt}</style></head><body><div class="top"><div>'+logo+'</div><div class="pr">'+hl+'</div></div><div class="date">'+esc(dateLine(P))+'</div><h1>ORDONNANCE</h1><pre>'+esc(body)+'</pre><h2>Coût et remboursement</h2><pre class="c">'+esc(costBlock(P,LAST.out).text)+'</pre><div class="sig">Signature et cachet</div></body></html>');
+ w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ordonnance</title><style>'+css+'</style></head><body><div class="top">'+(logo?'<div>'+logo+'</div>':'')+'<div>'+hl+'</div></div><div class="dt">'+esc(dateLine(P))+'</div><div class="pat"><b>'+esc(pl[0])+'</b><br>'+esc(pl[1])+'</div><h1>ORDONNANCE</h1>'+rxBlocks(body)+'<div class="sig">Signature et cachet du prescripteur</div>'+(cost?'<div class="annex"><h2>Information du patient</h2><p class="s">Estimation du coût et du remboursement. Cette page ne fait pas partie de l\'ordonnance.</p><pre>'+esc(costBlock(P,LAST.out).text)+'</pre></div>':'')+'</body></html>');
  w.document.close();setTimeout(function(){w.focus();w.print();},300);
 }
 function copyRx(btn){
  if(!LAST)return;
- var txt=prHeaderLines().concat(["",dateLine(LAST.P),""]).join("\n")+document.getElementById("rxText").value+"\n\n"+costBlock(LAST.P,LAST.out).text;
+ var cost=document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
+ var txt=prHeaderLines().concat(["",dateLine(LAST.P),""]).concat(patLines(LAST.P)).concat(["","ORDONNANCE",""]).join("\n")+"\n"+document.getElementById("rxText").value+"\n\nSignature et cachet du prescripteur"+(cost?"\n\n----\nInformation du patient, hors ordonnance\n"+costBlock(LAST.P,LAST.out).text:"");
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt);
  else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
  btn.textContent="Texte copié";setTimeout(function(){btn.textContent="Copier le texte";},1800);
@@ -1422,6 +1446,10 @@ h+=rxBox(P,out);
  var rc=document.getElementById("rxCopy"),rp=document.getElementById("rxPrint"),rh=document.getElementById("rxHead");
  if(rc)rc.onclick=function(){copyRx(rc);};
  if(rp)rp.onclick=printRx;
+ var rtx=document.getElementById("rxText");
+ if(rtx){var fit=function(){rtx.style.height="auto";rtx.style.height=(rtx.scrollHeight+4)+"px";};fit();rtx.oninput=fit;}
+ var rpt=document.getElementById("rxPat");
+ if(rpt)rpt.oninput=function(){document.getElementById("pname").value=rpt.value;};
  if(rh)rh.onclick=function(){document.getElementById("prDet").open=true;showView("form");showStep("presc","back");};
  if(p1)p1.onclick=function(){window.print();};
 }
