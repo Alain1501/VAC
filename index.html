@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaccinations possibles selon le calendrier vaccinal 2026</title>
+<style>
+:root{--ink:#1f2933;--muted:#667585;--line:#e1e6eb;--bg:#f3f5f8;--panel:#fff;--navy:#1f3a5f;--soft:#eef2f7;--radius:8px;--tr:.18s ease}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+@keyframes out{to{opacity:0;transform:translateY(-8px)}}
+@keyframes inn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes stepin{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes stepback{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:baseline;justify-content:space-between;gap:4px 20px;flex-wrap:wrap}
+header h1{margin:0;font-size:1rem;font-weight:600;color:var(--navy)}
+header p{margin:0;font-size:.76rem;color:var(--muted)}
+.app{max-width:940px;margin:0 auto;padding:22px 22px 56px}
+.view{display:none}
+.view.on{display:block}
+.view.leave{animation:out .22s ease both}
+.view.enter{animation:inn .42s cubic-bezier(.2,.7,.2,1) both}
+/* couleur par étape */
+#s_patient,#d_patient{--c:#1f3a5f}
+#s_inf,#d_inf{--c:#8a4f9e}
+#s_comorb,#d_comorb{--c:#b5472d}
+#s_pro,#d_pro{--c:#1b7f72}
+#s_expo,#d_expo{--c:#b27800}
+#s_immuno,#d_immuno{--c:#a63a62}
+#s_sit,#d_sit{--c:#2b6fa8}
+#s_hist,#d_hist{--c:#3b8040}
+#s_presc,#d_presc{--c:#4d5d6d}
+.prog{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.steps{display:flex;gap:6px;flex:1}
+button.dot{flex:1;height:6px;min-width:0;padding:0;border:0;border-radius:3px;background:#d8dee5;cursor:default}
+button.dot.reached{background:color-mix(in srgb,var(--c) 38%,#fff);cursor:pointer}
+button.dot.reached:hover{background:color-mix(in srgb,var(--c) 70%,#fff)}
+button.dot.cur{background:var(--c)}
+#progTxt{font-size:.8rem;color:var(--muted);white-space:nowrap}
+/* étape unique */
+details.section{display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);--ct:color-mix(in srgb,var(--c) 10%,#fff)}
+details.section.cur{display:block;animation:stepin .34s cubic-bezier(.2,.7,.2,1) both}
+details.section.cur.back{animation-name:stepback}
+details.section>summary{list-style:none;pointer-events:none;padding:22px 28px 4px;display:block}
+details.section>summary::-webkit-details-marker{display:none}
+.section-title{font-size:1.3rem;font-weight:600;color:var(--c)}
+.section-badge{display:none}
+.section-body{padding:10px 28px 24px}
+.opt{font-weight:400;color:var(--muted);font-size:.78rem}
+label{display:block;margin-bottom:5px;font-size:.84rem;color:var(--muted);font-weight:600}
+.field{margin-bottom:16px}
+input[type=text],input[type=date],input[type=number],select{width:100%;padding:9px 11px;border-radius:6px;border:1px solid #c3cbd4;font:inherit;font-size:.95rem;color:var(--ink);background:#fff;outline:none;transition:border-color var(--tr)}
+input:focus,select:focus{border-color:var(--c,var(--navy));box-shadow:0 0 0 2px color-mix(in srgb,var(--c,var(--navy)) 20%,#fff)}
+:focus-visible{outline:2px solid var(--c,var(--navy));outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag,button.seg{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:.9rem;line-height:1.3;padding:8px 14px;border-radius:6px;border:1px solid #c3cbd4;background:#fff;color:var(--ink);cursor:pointer;margin:0;font-weight:400;transition:background var(--tr),border-color var(--tr),color var(--tr)}
+.tag input{position:absolute;opacity:0;pointer-events:none}
+.tag:hover,button.seg:hover{background:var(--ct,var(--soft));border-color:var(--c,var(--navy))}
+.tag:has(input:checked),button.seg.on{background:var(--c,var(--navy));border-color:var(--c,var(--navy));color:#fff}
+.tag:has(input:focus-visible){outline:2px solid var(--c,var(--navy));outline-offset:2px}
+.tag.hide{display:none}
+button.seg{padding:4px 11px;font-size:.82rem}
+button.seg:disabled{cursor:default}
+button.nonebtn{font-weight:600;padding:8px 18px;font-size:.9rem}
+.note{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+.note.warn{color:#a63a2f}
+details.more>summary{cursor:pointer;font-size:.84rem;color:var(--c,var(--navy));margin-top:14px;list-style:none;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+\00a0"}
+details.more[open]>summary::before{content:"\2212\00a0"}
+details.more>div{margin-top:10px}
+.stepbar{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
+.hx{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;padding:8px 0;border-bottom:1px solid #edf0f3;flex-wrap:wrap;font-size:.9rem}
+.hx .hl{flex:1 1 240px}
+.hx .hc{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.hx.gone{display:none}
+.hx.off{opacity:.45}
+.dtx{width:120px!important;padding:5px 8px!important;font-size:.85rem!important}
+.dth{font-size:.76rem;color:var(--muted)}
+.logoprev{max-height:56px;max-width:200px;margin-top:6px;border:1px solid var(--line);padding:3px;background:#fff;display:none}
+button{border:1px solid #c3cbd4;border-radius:6px;padding:9px 18px;font:inherit;font-size:.92rem;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--ink);transition:background var(--tr),border-color var(--tr)}
+button:hover{background:var(--soft);border-color:#8fa0b3}
+button.p{background:var(--c,var(--navy));color:#fff;border-color:var(--c,var(--navy))}
+button.p:hover{background:color-mix(in srgb,var(--c,var(--navy)) 82%,#000);border-color:transparent}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button.ghost:hover{background:var(--soft)}
+button.big{padding:11px 26px;font-size:1rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+/* résultats */
+.resbar{display:flex;justify-content:space-between;gap:10px;margin-bottom:14px}
+.res{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px}
+h2{font-size:1.3rem;margin:0 0 6px;color:var(--navy)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.pill{background:var(--soft);color:var(--navy);padding:3px 11px;border-radius:5px;font-size:.84rem}
+h3{font-size:.95rem;margin:26px 0 8px;color:var(--navy)}
+h3.cat{background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c);padding:7px 12px;border-radius:6px;display:flex;justify-content:space-between;align-items:center}
+h3.cat b{font-weight:600}
+.k-reco{--c:#2f7d4f}
+.k-disc{--c:#b27800}
+.k-ci{--c:#a63a2f}
+.k-ok{--c:#5b6876}
+.item{display:grid;grid-template-columns:230px 1fr;gap:4px 18px;padding:12px 4px;border-bottom:1px solid #edf0f3}
+.item.new{animation:fadeup .42s cubic-bezier(.2,.7,.2,1) both}
+@media(max-width:700px){.item{grid-template-columns:1fr}}
+.item .v{font-weight:600;color:var(--c);display:flex;gap:8px;align-items:flex-start}
+.item .v input{margin-top:5px;flex:none;accent-color:var(--c)}
+.item .t{font-size:.92rem}
+.item .r{font-size:.78rem;color:var(--muted);margin-top:3px}
+.rx{margin-top:6px;padding:7px 11px;background:color-mix(in srgb,var(--c) 9%,#fff);border-radius:5px;font-size:.86rem}
+.rxbox{margin-top:26px;border:1px solid #a9b6c4;border-radius:var(--radius);padding:16px 18px;background:#fff}
+.rxbox h3{margin-top:0}
+.rxhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px;border-bottom:1.5px solid var(--ink);margin-bottom:8px}
+.rxhead img{max-height:60px;max-width:190px;display:block}
+.rxpr{text-align:right;font-size:.86rem;line-height:1.45}
+.rxdate{text-align:right;font-size:.86rem;margin-bottom:6px}
+.rxbox textarea{width:100%;min-height:170px;font:.9rem/1.6 "Segoe UI",system-ui,sans-serif;border:1px solid #c3cbd4;border-radius:6px;padding:9px;background:#fcfdfe;resize:vertical}
+.costbox{margin-top:18px;border-top:1px solid #c3cbd4;padding-top:12px}.costbox h4{margin:0 0 8px;font-size:1rem}.covbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;font-size:.88rem}.covbar select{margin-left:6px;padding:4px 6px}.covbar .chk{display:flex;gap:5px;align-items:center}table.cost{width:100%;border-collapse:collapse;font-size:.86rem;margin:6px 0}table.cost th,table.cost td{border-bottom:1px solid #e1e6ec;padding:5px 7px;text-align:left;vertical-align:top}table.cost small{display:block;color:#5b6773}.st{font-weight:600;font-size:.82rem}.st-reco{color:#0f6b3a}.st-disc{color:#8a5a00}.st-ci{color:#a12626}.st-ok,.st-none{color:#5b6773}.k-hsh{border-color:#6a4c93}table.prod select{max-width:100%;padding:3px 5px;font:inherit;font-size:.85rem}.k-extra{border-color:#6a4c93}.xrm{padding:1px 8px;font-size:.78rem;margin-left:6px}.pickbar{display:flex;gap:8px;margin:2px 0 8px}
+.pickbar button{padding:3px 11px;font-size:.8rem}
+.empty{color:var(--muted);font-size:.92rem}
+.alert{border:1px solid #d9b9a8;background:#fbf2ed;border-radius:6px;padding:10px 13px;margin:10px 0;font-size:.88rem}
+ul.n{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+ul.n li{margin:3px 0}
+.foot{margin-top:18px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+details.k-ok>summary{cursor:pointer;color:var(--c);font-weight:600;font-size:.9rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff}header,#viewForm,.resbar,.btns,.pickbar,.item .v input{display:none}.app{padding:0;max-width:none}.res{border:0;padding:0}.rxbox{border:0;padding:0}.item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<h1>Vaccinations possibles selon le calendrier vaccinal 2026</h1>
+<p>Calendrier des vaccinations et recommandations vaccinales, juillet 2026. Aucune donnée patient n'est enregistrée ni transmise.</p>
+</header>
+
+<main class="app">
+<div id="viewForm" class="view on">
+<div class="prog"><div class="steps" id="steps"></div><span id="progTxt"></span><button type="button" class="ghost" id="reset">Nouveau patient</button></div>
+<form id="f" autocomplete="off" onsubmit="return false">
+
+<details class="section" id="s_patient" open>
+<summary><span class="section-title">Qui est le patient ?</span><span class="section-badge zero" id="b_patient"></span></summary>
+<div class="section-body">
+<div class="two">
+ <div class="field"><label for="dob">Date de naissance</label><input type="text" id="dobT" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" maxlength="10" aria-describedby="dobErr"><input type="hidden" id="dob"></div>
+ <div class="field"><label>Sexe</label>
+  <div class="tags"><label class="tag"><input type="radio" name="sex" value="F"><span>Femme</span></label><label class="tag"><input type="radio" name="sex" value="M"><span>Homme</span></label></div></div>
+</div>
+<p class="note warn" id="dobErr" role="alert"></p>
+<div id="pregBox" style="display:none">
+ <div class="field"><label>Situation obstétricale <span class="opt">rien par défaut</span></label>
+ <div class="tags">
+  <label class="tag"><input type="checkbox" class="flag" value="enceinte" id="enceinte"><span>Enceinte</span></label>
+  <label class="tag"><input type="checkbox" class="flag" value="projet"><span>Projet de grossesse</span></label>
+  <label class="tag"><input type="checkbox" class="flag" value="postpartum"><span>Post-partum</span></label>
+  <label class="tag"><input type="checkbox" class="flag" value="allait"><span>Allaitement</span></label>
+ </div></div>
+ <div class="field" id="saBox" style="display:none"><label for="sa">Terme actuel en semaines d'aménorrhée</label><input type="number" id="sa" min="1" max="45" style="max-width:140px"></div>
+</div>
+<details class="more"><summary>Date de consultation et lieu de résidence</summary>
+ <div class="two">
+  <div class="field"><label for="today">Date de la consultation</label><input type="date" id="today"></div>
+  <div class="field"><label for="terr">Lieu de résidence</label>
+   <select id="terr">
+    <option value="hex">France hexagonale</option>
+    <option value="guy">Guyane</option>
+    <option value="may">Mayotte</option>
+    <option value="reu">La Réunion</option>
+    <option value="ant">Antilles, Saint-Barthélemy, Saint-Martin</option>
+   </select></div>
+ </div>
+</details>
+<div class="stepbar"><span></span><button type="button" class="p" data-next="patient">Suivant</button></div>
+</div>
+</details>
+
+<div id="groups"></div>
+
+<details class="section" id="s_hist">
+<summary><span class="section-title">Vaccins déjà reçus</span><span class="section-badge zero" id="b_hist"></span></summary>
+<div class="section-body" id="hist_wrap">
+ <div class="field"><label>Statut vaccinal</label>
+  <div class="tags"><label class="tag"><input type="radio" name="proof" value="yes" checked><span>Carnet ou preuves écrites</span></label><label class="tag"><input type="radio" name="proof" value="no"><span>Inconnu, sans preuve</span></label></div>
+  <p class="note" id="histNote"></p></div>
+ <div class="field"><label for="qe">Saisie rapide <span class="opt">vaccin collé au nombre de doses, séparés par un espace, puis Entrée</span></label>
+  <input type="text" id="qe" placeholder="dtcap4@0521 hexa3 hepb3 ror2 hpv2 covid@0526 grippe" autocomplete="off">
+  <p class="note" id="qeOut">Exemples : <b>dtcap4@0521</b> (4 doses, dernière en mai 2021), <b>hexa3</b>, <b>hepb3</b>, <b>ror2</b>, <b>covid@0526</b>, <b>grippe</b>. Noms reconnus : dTcaP, DTCaP, Boostrix, Repevax, Tetravac, hexavalent, Hexyon, Infanrix, Gardasil, Priorix, Prevenar, Engerix, Bexsero, Shingrix et leurs abréviations. @ introduit la date de la dernière dose (mois et année).</p></div>
+  <div class="field" id="ocrBox"><label>Lecture d'une photo <span class="opt">carnet de santé, carnet numérique, compte rendu imprimé</span></label>
+   <div class="btns" style="margin-top:4px"><button type="button" id="ocrBtn">Lire une photo</button></div><input type="file" id="ocrFile" accept="image/*" hidden>
+   <details class="more" style="margin-top:8px"><summary class="more2">Lecture par IA (meilleure sur le manuscrit)</summary>
+    <div class="field"><label for="aiProv">Fournisseur</label><select id="aiProv"><option value="local">IA locale sur cet ordinateur (Ollama), rien ne quitte l'ordinateur</option><option value="lmstudio">IA locale compatible OpenAI (LM Studio), rien ne quitte l'ordinateur</option><option value="cloud">IA cloud Anthropic, la photo est envoyée sur internet</option></select></div>
+    <div id="aiLocalBox"><div class="two"><div class="field"><label for="aiUrl">Adresse du serveur local</label><input type="text" id="aiUrl" value="http://localhost:11434"></div><div class="field"><label for="aiModel">Nom du modèle de vision</label><input type="text" id="aiModel" value="qwen2.5vl:7b"></div></div>
+    <p class="note">Ollama doit être lancé avec l'autorisation de cette page (variable OLLAMA_ORIGINS=*) et le modèle téléchargé (par exemple ollama pull qwen2.5vl:7b). Avec LM Studio, activer le serveur local et l'accès depuis d'autres origines (CORS), adresse http://localhost:1234.</p></div>
+    <div id="aiCloudBox" style="display:none"><p class="note">La photo est envoyée au service d'IA d'Anthropic avec votre clé d'API. Ne l'utiliser que si cet envoi est autorisé pour des données de santé, et cadrer la photo sur le tableau des vaccins sans nom de patient.</p>
+    <div class="field"><label for="aiKey">Clé d'API</label><input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-..."></div>
+    <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:.88rem"><input type="checkbox" id="aiMem"> Mémoriser la clé sur cet ordinateur</label>
+    <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:.88rem;margin-top:4px"><input type="checkbox" id="aiOk"> Je confirme que l'envoi de cette image est autorisé</label></div>
+    <div class="btns" style="margin-top:8px"><button type="button" id="aiBtn">Lire une photo avec l'IA</button></div><input type="file" id="aiFile" accept="image/*" hidden>
+   </details>
+   <p class="note" id="ocrSt">L'image est lue dans le navigateur et n'est envoyée nulle part. Au premier usage, le moteur de lecture est téléchargé depuis internet. Le manuscrit est mal reconnu, toujours vérifier le résultat.</p>
+   <div id="ocrWork" style="display:none"><label>Texte lu, modifiable</label><textarea id="ocrTxt" rows="6" style="width:100%;font:.88rem/1.5 inherit;border:1px solid #c3cbd4;border-radius:6px;padding:8px"></textarea><div class="btns"><button type="button" id="ocrParse">Analyser le texte</button></div><div id="ocrTbl"></div></div></div>
+ <div id="hist_core"></div>
+ <details class="more" id="hist_more_d"><summary id="hist_more_s"></summary><div id="hist_more"></div></details>
+ <div class="stepbar"><button type="button" class="ghost" data-prev="hist">Retour</button><button type="button" class="p" data-next="hist">Suivant</button></div>
+</div>
+</details>
+
+<details class="section" id="s_presc">
+<summary><span class="section-title">Ordonnance</span><span class="section-badge zero" id="b_presc"></span></summary>
+<div class="section-body">
+ <div class="field"><label for="pname">Nom et prénom du patient <span class="opt">facultatif</span></label><input type="text" id="pname"></div>
+ <details class="more" id="prDet" open><summary>En-tête du prescripteur</summary>
+  <div class="two">
+   <div class="field"><label for="pr_name">Nom et prénom</label><input type="text" id="pr_name" placeholder="Dr Prénom NOM"></div>
+   <div class="field"><label for="pr_spec">Qualité ou spécialité</label><input type="text" id="pr_spec"></div>
+   <div class="field"><label for="pr_rpps">N° RPPS <span class="opt">11 chiffres</span></label><input type="text" id="pr_rpps" inputmode="numeric" maxlength="11"></div>
+   <div class="field"><label for="pr_tel">Téléphone</label><input type="text" id="pr_tel"></div>
+   <div class="field"><label for="pr_struct">Structure et adresse</label><input type="text" id="pr_struct"></div>
+   <div class="field"><label for="pr_city">Fait à <span class="opt">ville</span></label><input type="text" id="pr_city"></div>
+  </div>
+  <div class="field"><label for="pr_logo">Logo <span class="opt">facultatif, image</span></label>
+   <input type="file" id="pr_logo" accept="image/*">
+   <img id="pr_logo_prev" class="logoprev" alt="Logo"></div>
+  <div class="btns" style="margin-top:0"><button type="button" id="pr_logo_rm" style="display:none">Retirer le logo</button><button type="button" id="pr_clear">Effacer l'en-tête mémorisé</button></div>
+  <p class="note">L'en-tête est mémorisé dans ce navigateur uniquement, une seule saisie suffit. Les données du patient ne sont jamais enregistrées.</p>
+ </details>
+ <div class="stepbar"><button type="button" class="ghost" data-prev="presc">Retour</button><button type="button" class="p big" data-next="presc">Voir les vaccinations possibles</button></div>
+</div>
+</details>
+
+</form>
+</div>
+<div id="viewRes" class="view">
+<div class="resbar"><button type="button" id="back">Modifier la saisie</button><button type="button" id="reset2">Nouveau patient</button></div>
+<section class="res" id="res" aria-live="polite"><p class="empty">Saisir la date de naissance pour afficher les vaccinations possibles.</p></section>
+</div>
+</main>
+
+<script>
+"use strict";
+/* ---------- Données de formulaire ---------- */
+var COMORBS=[
+ {id:"bpco",l:"BPCO, emphysème ou insuffisance respiratoire chronique",s:"pathologie respiratoire chronique",tags:["flu","covid","pnc","vrs","dengue"]},
+ {id:"asthme",l:"Asthme",s:"asthme",tags:["flu","covid"]},
+ {id:"asthme_sev",l:"Asthme sévère sous traitement continu",s:"asthme sévère",tags:["flu","covid","pnc"]},
+ {id:"mucov",l:"Mucoviscidose",s:"mucoviscidose",tags:["flu","covid","hepA"]},
+ {id:"ic",l:"Insuffisance cardiaque ou cardiopathie congénitale cyanogène",s:"insuffisance cardiaque ou cardiopathie",tags:["flu","covid","pnc","vrs","dengue","chik"]},
+ {id:"cardio",l:"Autre cardiopathie (valvulopathie grave, maladie coronaire, trouble du rythme grave) ou antécédent d'AVC",s:"cardiopathie ou AVC",tags:["flu","covid","dengue","chik"]},
+ {id:"hta",l:"Hypertension artérielle compliquée",s:"HTA compliquée",tags:["covid","dengue","chik"]},
+ {id:"diab",l:"Diabète de type 1 ou 2",s:"diabète",tags:["flu","covid","dengue","chik"]},
+ {id:"diab_ne",l:"Diabète non équilibré par le seul régime",s:"diabète non équilibré par le seul régime",tags:["pnc"]},
+ {id:"irc",l:"Insuffisance rénale chronique ou dialyse",s:"insuffisance rénale chronique",tags:["flu","covid","pnc","dengue","chik"]},
+ {id:"neph",l:"Syndrome néphrotique",s:"syndrome néphrotique",tags:["flu","pnc"]},
+ {id:"hepat",l:"Hépatopathie chronique (cirrhose, hépatite B ou C chronique, alcool)",s:"hépatopathie chronique",tags:["flu","covid","pnc","chik"]},
+ {id:"obes40",l:"Obésité avec IMC de 40 ou plus",s:"obésité IMC 40 ou plus",tags:["flu","covid","dengue"]},
+ {id:"obes",l:"Obésité avec IMC inférieur à 40",s:"obésité",tags:["covid","dengue"]},
+ {id:"sca",l:"Drépanocytose",s:"drépanocytose",tags:["flu","pnc","dengue"]},
+ {id:"hemo",l:"Autre hémoglobinopathie, thrombocytopathie ou maladie hématologique",s:"maladie hématologique",tags:["dengue","chik"]},
+ {id:"neuro",l:"Maladie neuromusculaire ou neurologique grave, paraplégie ou tétraplégie avec atteinte diaphragmatique",s:"maladie neurologique grave",tags:["flu"]},
+ {id:"psy",l:"Trouble psychiatrique, démence ou trisomie 21",s:"trouble psychiatrique, démence ou trisomie 21",tags:["covid"]},
+ {id:"cancer",l:"Cancer",s:"cancer",tags:["covid","chik"]},
+ {id:"autoimm",l:"Maladie auto-immune",s:"maladie auto-immune",tags:["chik"]},
+ {id:"breche",l:"Brèche ostéoméningée ou implant cochléaire (ou candidat)",s:"brèche ostéoméningée ou implant cochléaire",tags:["pnc"]}
+];
+var G_IMMUNO=[
+ ["vih","Infection par le VIH"],
+ ["chimio","Chimiothérapie en cours ou arrêtée depuis moins de 6 mois"],
+ ["cortico","Corticothérapie immunosuppressive (adulte plus de 10 mg/j d'équivalent prednisone depuis plus de 2 semaines, enfant plus de 2 mg/kg/j, ou bolus depuis moins de 3 mois)"],
+ ["immunosupp","Traitement immunosuppresseur, biothérapie ou anti-TNF"],
+ ["greffe_organe","Greffé d'organe solide"],
+ ["greffe_csh","Greffé de cellules souches hématopoïétiques"],
+ ["deficit_imm","Déficit immunitaire héréditaire primitif"],
+ ["asplenie","Asplénie ou hyposplénie anatomique ou fonctionnelle"],
+ ["complement","Déficit en fraction terminale du complément ou en properdine, ou traitement anti-complément"],
+ ["attente_greffe","Candidat à une greffe d'organe, de tissu ou de cellules"]
+];
+var G_EXPO=[
+ ["migrant","Migrant primo-arrivant"],
+ ["hsh","Homme ayant des relations sexuelles avec des hommes"],
+ ["multi","Partenaires sexuels multiples, IST en cours ou récente"],
+ ["trans_multi","Personne trans rapportant des partenaires sexuels multiples"],
+ ["prostitution","Situation de prostitution"],
+ ["partenaire_mpox","Partenaire ou colocataire d'une personne à très haut risque d'exposition à la variole B (Mpox)"],
+ ["ud","Usage de drogues par voie parentérale ou intranasale"],
+ ["detenu","Personne détenue"],
+ ["inst_psy","Accueilli en institution psychiatrique"],
+ ["inst_handicap","Accueilli en établissement pour l'enfance et la jeunesse handicapées (internat)"],
+ ["entourage_vhb","Entourage ou partenaire sexuel d'une personne infectée par le VHB"],
+ ["transfusion","Transfusions massives ou répétées, médicaments dérivés du sang, hémophilie"],
+ ["vhc","Infection par le VHC"],
+ ["endemie_vhb","Séjour ou résidence en zone de moyenne ou forte endémie du VHB"],
+ ["depart","Départ imminent en zone d'endémie, protection rapide souhaitée"],
+ ["famille_hepA","Famille originaire d'un pays de haute endémicité de l'hépatite A, séjour possible"],
+ ["ehpad","Résident d'EHPAD ou d'USLD"],
+ ["medsoc","Séjour en soins de suite ou en établissement médico-social d'hébergement"],
+ ["tb_pays","Né dans un pays de forte endémie tuberculeuse, parent originaire, ou séjour d'au moins 1 mois (BCG enfant)"],
+ ["tb_fam","Antécédent familial de tuberculose ou cas récent de moins de 5 ans dans l'entourage (BCG enfant)"],
+ ["precarite","Précarité (habitat précaire ou surpeuplé, PUMa, C2S) ou contacts réguliers avec des adultes de pays de forte endémie (BCG enfant)"],
+ ["idf","Résidence en Île-de-France (BCG enfant)"],
+ ["sejour_guyane","Séjour en Guyane (personne vivant ailleurs)"],
+ ["collectivite","Enfant d'âge préscolaire accueilli en collectivité"],
+ ["mpox_atcd","Variole B (Mpox) contractée depuis 2022"],
+ ["chik_confirme","Chikungunya confirmé en 2025 ou 2026"],
+ ["dengue_preuve","Preuve documentée d'une infection antérieure par la dengue (enfant de 6 à 16 ans)"],
+ ["rougeole_atcd","Antécédent certain de rougeole"]
+];
+var G_PRO=[
+ ["pro_sante","Professionnel de santé ou étudiant en filière de santé"],
+ ["pro_ped","Professionnel de la petite enfance, assistant maternel ou baby-sitter régulier"],
+ ["pro_nourrisson","Travaille au contact de nouveau-nés et de nourrissons de moins de 6 mois"],
+ ["pro_sang","Autre exposition professionnelle ou bénévole au sang ou aux produits biologiques (secouriste, gardien de prison, policier, tatoueur, éboueur, égoutier)"],
+ ["thanato","Thanatopracteur"],
+ ["pro_eaux","Traitement des eaux usées ou des égouts"],
+ ["pro_resto","Préparation alimentaire en restauration collective"],
+ ["pro_handicap","Personnel de structure collective d'accueil de personnes handicapées"],
+ ["pro_lepto","Activité exposant à la leptospirose (curage de canaux, pisciculture, égouts, pêcheur ou plongeur professionnel)"],
+ ["loisir_lepto","Loisir régulier en eau douce (baignade, plongée, pêche, canoë-kayak, rafting)"],
+ ["pro_rage","Vétérinaire, laboratoire manipulant du matériel contaminé, abattoir, équarrisseur, fourrière, naturaliste, taxidermiste, garde-chasse ou forestier"],
+ ["chiro","Chiroptérologue ou régulièrement exposé aux chauves-souris"],
+ ["pro_mening","Laboratoire de recherche travaillant sur le méningocoque"],
+ ["pro_tb","Contacts répétés avec des patients tuberculeux ou laboratoire travaillant sur le bacille tuberculeux"],
+ ["pro_lieux_sex","Professionnel de lieu de consommation sexuelle"],
+ ["navigant","Personnel navigant (croisière, avion) ou guide accompagnant des voyageurs"],
+ ["aviaire","Exposition professionnelle aux virus influenza porcins ou aviaires"]
+];
+var G_SIT=[
+ ["cocooning","Futur contact étroit d'un nourrisson de moins de 6 mois (cocooning)"],
+ ["contact_immuno","Entourage ou contact régulier d'une personne immunodéprimée ou vulnérable"],
+ ["entourage_nourrisson","Entourage d'un nourrisson de moins de 6 mois à risque de grippe grave"],
+ ["contact_rougeole","Contact d'un cas de rougeole"],
+ ["contact_varicelle","Contact d'un cas de varicelle ou de zona depuis moins de 3 jours"],
+ ["contact_hepA","Entourage d'un cas d'hépatite A, début des signes depuis moins de 14 jours"],
+ ["contact_iim","Contact d'un cas d'infection invasive à méningocoque A, C, W ou Y, dernier contact depuis moins de 10 jours"],
+ ["contact_mpox","Contact à risque d'un cas de variole B (Mpox)"]
+];
+var G_INF=[
+ ["premature","Né avant 37 semaines d'aménorrhée"],
+ ["mere_aghbs","Mère porteuse de l'antigène HBs"],
+ ["mere_abrysvo","Mère vaccinée par Abrysvo pendant la grossesse, naissance 14 jours ou plus après la vaccination"],
+ ["dbp_card","Moins de 24 mois avec dysplasie bronchopulmonaire traitée dans les 6 derniers mois ou cardiopathie congénitale avec retentissement hémodynamique"]
+];
+var HIST=[
+ ["dtp","Diphtérie, tétanos, polio (nombre de doses)","n"],
+ ["dtpLast","Date de la dernière dose de dTP, DTCaP ou dTcaP","d"],
+ ["pertLast","Date de la dernière dose contenant la coqueluche","d"],
+ ["hib","Haemophilus influenzae b (doses)","n"],
+ ["hepB","Hépatite B (doses)","n"],
+ ["antiHBs","Anticorps anti-HBs","s",[["","Non connu"],["lt10","Moins de 10 UI/L"],["10","10 à 100 UI/L"],["gt100","Plus de 100 UI/L"]]],
+ ["aghbs","Antigène HBs positif","c"],
+ ["hepA","Hépatite A (doses)","n"],
+ ["pnc","Pneumocoque conjugué chez l'enfant (doses)","n"],
+ ["pncHist","Pneumocoque, antécédent de l'adulte","s",[["","Aucun ou inconnu"],["vpc13","VPC13 seul (1 dose)"],["vpp23","VPP23 seul (1 dose)"],["vpc13vpp23","VPC13 puis VPP23"],["vpc2021","VPC20 ou VPC21"]]],
+ ["pncLast","Date de la dernière injection de VPP23","d"],
+ ["acwy","Méningocoque ACWY (doses)","n"],
+ ["acwy11","Dose ACWY reçue à partir de 11 ans","s",[["","Non"],["oui","Oui"]]],
+ ["mnb","Méningocoque B (doses)","n"],
+ ["ror","ROR (doses)","n"],
+ ["ror_age","Âge à la première dose de ROR","s",[["","Non précisé"],["apres","Après 12 mois"],["avant","Avant 12 mois"]]],
+ ["hpv","HPV (doses)","n"],
+ ["hpv_early","Première dose de HPV avant 15 ans","c"],
+ ["varAtcd","Antécédent clinique de varicelle","s",[["","Non précisé"],["oui","Oui"],["non","Non"],["douteux","Douteux"]],true],
+ ["varSero","Sérologie varicelle (VZV)","s",[["","Non faite"],["pos","Positive"],["neg","Négative"]],true],
+ ["var","Varicelle, vaccin (doses)","n"],
+ ["zona","Zona, Shingrix (doses)","n"],
+ ["zonaAtcd","Date du dernier zona ou de la vaccination par Zostavax","d",null,true],
+ ["covidLast","Date de la dernière dose de Covid-19 ou de la dernière infection","d",null,true],
+ ["fluNow","Vaccin grippe de la saison en cours","s",[["","Non"],["oui","Oui"]],true],
+ ["vrsDone","Vaccin VRS de l'adulte déjà reçu","s",[["","Non"],["oui","Oui"]]],
+ ["fj","Fièvre jaune (doses)","n"],
+ ["rota","Rotavirus (doses)","n"],
+ ["bcg","BCG déjà fait ou cicatrice vaccinale","s",[["","Non"],["oui","Oui"]]],
+ ["mpox","Variole B, MVA-BN Imvanex ou Jynneos (doses)","n"],
+ ["antivar","Vaccination antivariolique avant 1980","s",[["","Non"],["oui","Oui"]]]
+];
+
+/* ---------- Rendu du formulaire ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+/* Chaque groupe : les facteurs les plus probables en premier, le reste sous "Autres". "Rien" est la réponse par défaut. */
+var GROUPS=[
+ {id:"inf",t:"Particularités du nourrisson",list:G_INF,common:null},
+ {id:"comorb",t:"Le patient a-t-il une maladie chronique ?",obj:true,list:COMORBS,common:{
+  ped:["asthme","asthme_sev","mucov","diab","sca","cardio","neuro","psy","ic"],
+  adu:["diab","asthme","bpco","ic","cardio","obes","irc","hepat","cancer","hta"],
+  sen:["diab","bpco","ic","cardio","irc","cancer","obes","hepat","hta","asthme"]}},
+ {id:"pro",t:"Profession ou loisir à risque ?",list:G_PRO,common:{all:["pro_sante","pro_ped","pro_nourrisson","pro_sang","loisir_lepto","pro_rage","pro_resto"]}},
+ {id:"expo",t:"Exposition ou mode de vie à risque ?",list:G_EXPO,common:{
+  ped:["collectivite","tb_pays","precarite","idf","migrant","tb_fam"],
+  adu:["migrant","hsh","multi","ud","detenu","precarite"],
+  sen:["ehpad","medsoc","migrant","precarite"]}},
+ {id:"immuno",t:"Immunodépression ou traitement immunosuppresseur ?",list:G_IMMUNO,common:{all:["cortico","immunosupp","vih","chimio","greffe_organe","asplenie"]},
+  note:"Les recommandations pour les déficits immunitaires sont en cours d'actualisation. Les vaccins vivants atténués sont contre-indiqués de principe."},
+ {id:"sit",t:"Contact ou situation ponctuelle ?",list:G_SIT,common:{all:["cocooning","contact_immuno","contact_rougeole","contact_varicelle","contact_hepA"]}}
+];
+function renderGroup(g,band){
+ var chk={};
+ [].forEach.call(document.querySelectorAll("#s_"+g.id+" input.flag:checked"),function(e){chk[e.value]=1;});
+ var items=g.list.map(function(x){return g.obj?{id:x.id,l:x.l}:{id:x[0],l:x[1]};});
+ var ids=g.common?(g.common[band]||g.common.all||g.common.adu):null,first=[],rest=[];
+ if(ids){
+  ids.forEach(function(id){items.forEach(function(it){if(it.id===id)first.push(it);});});
+  rest=items.filter(function(it){return ids.indexOf(it.id)<0;});
+ } else first=items;
+ function lab(it){return '<label class="tag"><input type="checkbox" class="flag" value="'+it.id+'"'+(chk[it.id]?" checked":"")+'><span>'+esc(it.l)+'</span></label>';}
+ document.getElementById("g_"+g.id).innerHTML='<button type="button" class="seg nonebtn on" data-g="'+g.id+'">Rien</button>'+first.map(lab).join("");
+ if(g.common){
+  document.getElementById("gm_"+g.id).innerHTML=rest.map(lab).join("");
+  document.getElementById("ms_"+g.id).textContent="Autres facteurs ("+rest.length+")";
+ }
+ g.band=band;
+}
+(function(){
+ var h="";
+ GROUPS.forEach(function(g){
+  h+='<details class="section" id="s_'+g.id+'"><summary><span class="section-title">'+g.t+'</span><span class="section-badge zero" id="b_'+g.id+'">Rien</span></summary><div class="section-body"><div class="tags" id="g_'+g.id+'"></div>'
+   +(g.common?'<details class="more" id="m_'+g.id+'"><summary id="ms_'+g.id+'"></summary><div class="tags" id="gm_'+g.id+'"></div></details>':'')
+   +(g.note?'<p class="note">'+g.note+'</p>':'')
+   +'<div class="stepbar"><button type="button" class="ghost" data-prev="'+g.id+'">Retour</button><button type="button" class="p" data-next="'+g.id+'">Suivant</button></div></div></details>';
+ });
+ document.getElementById("groups").innerHTML=h;
+ GROUPS.forEach(function(g){renderGroup(g,"adu");});
+})();
+
+/* Antécédents vaccinaux : un clic par vaccin, la date seulement quand elle compte */
+var HCORE={
+ ped:["dtp","dtpLast","hib","hepB","pnc","acwy","acwy11","mnb","ror","hpv","rota","bcg"],
+ adu:["dtp","dtpLast","hepB","ror","hpv","covidLast","fluNow"],
+ sen:["dtp","dtpLast","hepB","covidLast","fluNow","pncHist","pncLast","zona","vrsDone"]
+};
+(function(){
+ var h="";
+ HIST.forEach(function(x){
+  var id=x[0],ind=x[4]?' data-indep="1"':"",ctl="";
+  if(x[2]==="n"){
+   ctl='<input type="hidden" id="'+id+'">'+["","1","2","3","4","5"].map(function(v){return '<button type="button" class="seg" data-id="'+id+'" data-v="'+v+'">'+(v===""?"0":(v==="5"?"5+":v))+'</button>';}).join("");
+  } else if(x[2]==="d"){
+   ctl='<input type="hidden" id="'+id+'"><input type="text" class="dtx" data-for="'+id+'" placeholder="MM/AAAA" inputmode="numeric" maxlength="10" aria-label="'+esc(x[1])+'"><span class="dth" id="h_'+id+'"></span>';
+  } else if(x[2]==="s"){
+   ctl='<input type="hidden" id="'+id+'">'+x[3].map(function(o){return '<button type="button" class="seg" data-id="'+id+'" data-v="'+o[0]+'">'+esc(o[1])+'</button>';}).join("");
+  } else {
+   ctl='<label class="tag"><input type="checkbox" class="flag" value="'+id+'" id="'+id+'"><span>Oui</span></label>';
+  }
+  h+='<div class="hx" data-id="'+id+'"'+ind+'><span class="hl">'+esc(x[1])+'</span><span class="hc">'+ctl+'</span></div>';
+ });
+ document.getElementById("hist_core").innerHTML=h;
+})();
+
+/* ---------- Utilitaires de dates ---------- */
+function parseD(s){if(!s)return null;var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(j<10?"0":"")+j;}
+function addY(d,y){var x=new Date(d.getTime());x.setFullYear(x.getFullYear()+y);return x;}
+function addM(d,m){var x=new Date(d.getTime());var dd=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<dd)x.setDate(0);return x;}
+function monthsBetween(a,b){var m=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth());if(b.getDate()<a.getDate())m--;return m;}
+function fmt(d){return d.toLocaleDateString("fr-FR");}
+function plural(n,w){return n+" "+w+(n>1?"s":"");}
+function fixedAge(a){if(a<25)return null;if(a<45)return 25;if(a<65)return 45;return 65+10*Math.floor((a-65)/10);}
+
+/* ---------- Lecture du formulaire ---------- */
+function readForm(){
+ var g=function(i){return document.getElementById(i);};
+ var dob=parseD(g("dob").value);
+ if(!dob)return null;
+ var now=parseD(g("today").value)||new Date();
+ now=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ var proof=document.querySelector("input[name=proof]:checked").value==="yes";
+ var sx=document.querySelector("input[name=sex]:checked");
+ var F=!!sx&&sx.value==="F";
+ var flags={};
+ [].forEach.call(document.querySelectorAll("input.flag:checked"),function(e){flags[e.value]=true;});
+ var indep={};HIST.forEach(function(h){if(h[4])indep[h[0]]=true;});
+ var P={dob:dob,now:now,F:F,sexKnown:!!sx,proof:proof,terr:g("terr").value};
+ P.ageM=monthsBetween(dob,now);
+ P.ageY=Math.floor(P.ageM/12);
+ P.ageW=Math.floor((now-dob)/(7*864e5));
+ P.has=function(k){return !!flags[k];};
+ P.n=function(id){if(!proof&&!indep[id])return 0;var v=parseFloat(g(id).value);return isNaN(v)?0:v;};
+ P.dt=function(id){if(!proof&&!indep[id])return null;return parseD(g(id).value);};
+ P.sel=function(id){return g(id)?g(id).value:"";};
+ P.sa=parseFloat(g("sa").value)||0;
+ return P;
+}
+
+/* ---------- Moteur de règles ---------- */
+function evaluate(P){
+ var ageY=P.ageY,ageM=P.ageM,ageW=P.ageW,F=P.F,dob=P.dob,now=P.now,terr=P.terr;
+ var has=P.has,n=P.n,dt=P.dt,sel=P.sel;
+ var out={reco:[],disc:[],ci:[],ok:[],notes:[]};
+ function add(c,v,t,r,o){var e={v:v,t:t,r:r};if(o)for(var k in o)e[k]=o[k];out[c].push(e);}
+ function R(v,t,r,o){add("reco",v,t,r,o);}
+ function D(v,t,r,o){add("disc",v,t,r,o);}
+ function OK(v,t,r){add("ok",v,t,r);}
+ function CI(v,t,r){add("ci",v,t,r);}
+ var immuno=["vih","chimio","cortico","immunosupp","greffe_organe","greffe_csh","deficit_imm"].some(has);
+ var pregnant=F&&has("enceinte");
+ var breast=F&&has("allait");
+ var COM=COMORBS.filter(function(c){return has(c.id);});
+ function tag(t){return COM.filter(function(c){return c.tags.indexOf(t)>-1;});}
+ function why(t,extra){return tag(t).map(function(c){return c.s;}).concat(extra||[]);}
+ function J(a){return a.join(", ");}
+ var proSante=has("pro_sante"),proPed=has("pro_ped");
+ var sa=P.sa;
+
+ /* ===== Diphtérie, tétanos, polio, coqueluche ===== */
+ (function(){
+  var ref="chap. 2.2 et 2.5, p. 9-11 et 15-16, tableau 4.5.1 p. 75-77";
+  var d=n("dtp"),last=dt("dtpLast"),nm="Diphtérie, tétanos, polio, coqueluche";
+  if(ageM<2){OK(nm,"Primovaccination à débuter à 2 mois (8 semaines).",ref);}
+  else if(ageM<72){
+   var exp=ageM>=11?3:(ageM>=4?2:1);
+   if(d<exp)R(nm+" (hexavalent DTCaP-Hib-HBV)","Schéma attendu à cet âge "+plural(exp,"dose")+" (2 mois, 4 mois, rappel à 11 mois). "+plural(d,"dose")+" documentée"+(d>1?"s":"")+". Rattrapage avec 3 doses, intervalles minimaux de 2 mois puis 6 mois, rappel DTCaP à 6 ans. Le vaccin hexavalent n'est pas indiqué après 36 mois (utiliser DTCaP et vaccins séparés).",ref);
+   else OK(nm,"Schéma à jour pour l'âge. Rappel DTCaP à 6 ans.",ref);
+  } else if(ageY<=10){
+   if(d<3)R(nm+" (DTCaP)","Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, rappel entre 11 et 13 ans.",ref);
+   else if(d===3)R("DTCaP, rappel de 6 ans","Rappel à 6 ans avec un vaccin à doses entières (DTCaP).",ref);
+   else OK(nm,"Rappel de 6 ans fait. Prochain rappel dTcaP entre 11 et 13 ans.",ref);
+  } else if(ageY<=13){
+   if(d<3)R(nm,"Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois (tableau 4.5.1).",ref);
+   else if(last&&last>=addY(dob,11))OK(nm,"Rappel de 11 à 13 ans fait. Prochain rappel dTcaP à 25 ans.",ref);
+   else R("dTcaP, rappel de 11 à 13 ans","Rappel entre 11 et 13 ans avec un vaccin dTcaP (DTCaP si le rappel de 6 ans n'a pas été fait).",ref);
+  } else {
+   if(d<3)R("dTcaP, primovaccination incomplète ou inconnue","Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage ensuite sur le calendrier, rappels à 25, 45, 65 ans puis tous les 10 ans. Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.",ref);
+   else {
+    var A=fixedAge(ageY);
+    if(A===null){
+     if(last&&last>=addY(dob,11))OK(nm,"À jour. Prochain rappel dTcaP à 25 ans.",ref);
+     else if(last)R("dTcaP, rappel manquant","Dernière dose avant l'âge de 11 ans. Une dose de dTcaP est à faire puis rappel à 25 ans.",ref);
+     else D("dTcaP, date à préciser","Date de la dernière dose non renseignée. Rappel entre 11 et 13 ans à vérifier, puis rappel à 25 ans.",ref);
+    } else {
+     if(!last)D("dTcaP, date à préciser","Date de la dernière dose non renseignée. Le rappel fixé à "+A+" ans est à faire si la dernière dose est antérieure au "+fmt(addY(dob,A))+".",ref);
+     else if(last<addY(dob,A))R("dTcaP, rappel de "+A+" ans","Dernière dose le "+fmt(last)+", avant l'âge de "+A+" ans. Une dose de dTcaP est recommandée. Rappels suivants "+(A<45?"à 45 et 65 ans puis tous les 10 ans":(A<65?"à 65 ans puis tous les 10 ans":"tous les 10 ans"))+".",ref);
+     else OK(nm,"Rappel de "+A+" ans fait ("+fmt(last)+"). Prochain rappel à "+(A<45?45:(A<65?65:A+10))+" ans.",ref);
+    }
+   }
+   if(proSante)D("dTP, obligation professionnelle","La vaccination diphtérie, tétanos et polio est obligatoire pour les professionnels de santé, rappels aux mêmes âges fixes (25, 45, 65 ans).","chap. 2.5, p. 15");
+  }
+  /* coqueluche ciblée */
+  var lp=dt("pertLast"),cref="chap. 2.2, p. 9-11";
+  function pertDue(){return !lp||lp<addY(now,-5);}
+  if(pregnant){
+   var txt="Une dose de dTcaP à chaque grossesse, quel que soit le statut vaccinal antérieur, dès le 2e trimestre (16 SA) et de préférence entre 20 et 36 SA. Intervalle d'au moins 2 semaines avec Abrysvo.";
+   if(sa&&sa<16)txt+=" Terme actuel "+sa+" SA, à programmer à partir de 16 SA.";
+   if(sa&&sa>36)txt+=" Terme actuel "+sa+" SA, au-delà de la fenêtre préférentielle. Vaccination en post-partum immédiat à défaut.";
+   R("Coqueluche (dTcaP), grossesse",txt,cref);
+  }
+  if(F&&has("postpartum")&&!pregnant)R("Coqueluche (dTcaP), post-partum","Si la mère n'a pas été vaccinée pendant la grossesse, vaccination en post-partum immédiat, avant la sortie de la maternité, même en cas d'allaitement.",cref);
+  if(ageY>=18&&(has("cocooning")||has("pro_nourrisson"))){
+   if(pertDue())R("Coqueluche (dTcaP), cocooning ou contact de nourrissons",lp?"Dernière dose contenant la coqueluche le "+fmt(lp)+", il y a plus de 5 ans. Une dose de rappel de dTcaP.":"Pas de vaccination coquelucheuse documentée. Une dose de dTcaP. Pour les professionnels en contact avec des nourrissons de moins de 6 mois, le rappel est recommandé si la dernière injection a plus de 5 ans, y compris en 2026.",cref);
+   else OK("Coqueluche, cocooning ou contact de nourrissons","Dose contenant la coqueluche datant de moins de 5 ans ("+fmt(lp)+").",cref);
+  } else if(ageY>=18&&(proSante||proPed)&&pertDue()){
+   R("Coqueluche (dTcaP), professionnel","Professionnel de santé ou de la petite enfance sans vaccin coquelucheux depuis l'âge de 18 ans et dont le dernier rappel date de plus de 5 ans, une dose de dTcaP.",cref);
+  }
+ })();
+
+ /* ===== Haemophilus influenzae b ===== */
+ (function(){
+  var h=n("hib"),ref="chap. 2.10, p. 25";
+  if(ageM>=6&&ageM<12&&h<1)R("Haemophilus influenzae b","Rattrapage avant 12 mois, 2 doses de vaccin monovalent à 1 mois d'intervalle puis un rappel 6 mois après la première, soit 3 doses au total.",ref);
+  else if(ageM>=12&&ageM<60&&h<1)R("Haemophilus influenzae b","Enfant non vacciné après 12 mois et jusqu'à 5 ans, une seule dose de vaccin monovalent.",ref);
+ })();
+
+ /* ===== Hépatite B ===== */
+ (function(){
+  var ref="chap. 2.9, p. 22-24",nm="Hépatite B",h=n("hepB"),ab=sel("antiHBs");
+  if(has("aghbs")){CI(nm,"Antigène HBs positif. La personne est infectée, la vaccination n'est pas requise. Prise en charge ou avis spécialisé nécessaire.",ref);return;}
+  if(ageM<2){
+   if(has("mere_aghbs")||terr==="guy"||terr==="may")R(nm+", nouveau-né","Vaccination à la naissance, le plus tôt possible et si possible dans les 12 heures (Engerix B10 µg ou HBVaxpro 5 µg), 3 doses (naissance, 1 mois, 6 mois). Pour une mère AgHBs positif, associer des immunoglobulines anti-HBs dans un site différent. Schéma à 4 doses (naissance, 1, 2, 6 mois) si moins de 33 SA ou moins de 2000 g. Contrôle AgHBs et anti-HBs à partir de 9 mois.",ref);
+   else OK(nm,"Vaccination du nourrisson avec l'hexavalent à 2, 4 et 11 mois.",ref);
+   return;
+  }
+  if(ageM<12*3){
+   var exp=ageM>=11?3:(ageM>=4?2:1);
+   if(h<exp)R(nm,"Schéma du nourrisson avec le vaccin hexavalent à 2, 4 et 11 mois, "+plural(h,"dose")+" documentée"+(h>1?"s":"")+" pour "+plural(exp,"dose")+" attendue"+(exp>1?"s":"")+" à cet âge.",ref);
+   else OK(nm,"Schéma du nourrisson à jour pour l'âge.",ref);
+   return;
+  }
+  if(ageY<=15){
+   if(h<3&&!(ab==="10"||ab==="gt100"))R(nm+", rattrapage","Tout enfant ou adolescent de moins de 16 ans non vacciné doit se voir proposer la vaccination. Schéma classique 3 doses (0, 1, 6 mois) ou, de 11 à 15 ans révolus, 2 doses d'Engerix B20 µg espacées de 6 mois en l'absence de risque élevé d'infection pendant ces 6 mois.",ref);
+   else OK(nm,"Vaccination complète ou immunité documentée.",ref);
+   return;
+  }
+  var risk=[];
+  if(has("inst_psy"))risk.push("accueilli en institution psychiatrique");
+  if(has("inst_handicap"))risk.push("établissement pour personnes handicapées");
+  if(has("multi")||has("hsh"))risk.push("partenaires multiples ou IST");
+  if(has("ud"))risk.push("usage de drogues");
+  if(has("detenu"))risk.push("détention");
+  if(has("entourage_vhb"))risk.push("entourage ou partenaire d'une personne infectée");
+  if(has("transfusion"))risk.push("transfusions ou dérivés du sang");
+  if(has("irc"))risk.push("insuffisance rénale chronique ou dialyse");
+  if(has("attente_greffe"))risk.push("candidat à une greffe");
+  if(has("vih")||has("vhc"))risk.push("infection par le VIH ou le VHC");
+  if(has("hepat"))risk.push("hépatopathie chronique");
+  if(has("endemie_vhb"))risk.push("séjour en zone d'endémie");
+  if(has("pro_sang")||has("thanato"))risk.push("exposition professionnelle au sang");
+  var obl=proSante||has("thanato");
+  if(obl){
+   if(ab==="gt100"){OK(nm+", obligation professionnelle","Anti-HBs supérieur à 100 UI/L, immunisation attestée (résultat même ancien).",ref);}
+   else R(nm+", obligation professionnelle","Immunisation obligatoire pour les professionnels de santé et les étudiants concernés. Preuve par anti-HBs supérieur à 100 UI/L (même ancien), sinon dosage des anticorps anti-HBc et anti-HBs et conduite à tenir selon l'algorithme du tableau 4.8. Vaccination si non immunisé et non infecté. Non-répondeur si anti-HBs inférieur à 10 UI/L après 6 doses, surveillance annuelle des marqueurs.",ref);
+  }
+  if(risk.length&&!(obl&&ab==="gt100")){
+   if(ab==="gt100"||ab==="10"&&h>=3){OK(nm,"Immunité documentée (anti-HBs "+(ab==="gt100"?"supérieur à 100":"entre 10 et 100")+" UI/L). Pas de rappel systématique.",ref);}
+   else if(h>=3)D(nm+", contrôle de l'immunité","Facteur de risque présent ("+J(risk)+") et schéma complet déclaré. Contrôle des anti-HBs à apprécier au cas par cas, pas de rappel systématique. Chez le dialysé ou l'immunodéprimé exposé, sérologie annuelle et rappel dès que les anti-HBs passent sous 10 UI/L.",ref);
+   else if(!obl){
+    var dial=has("irc")||immuno;
+    var tx="Facteur de risque "+J(risk)+". Avant la vaccination, bilan AgHBs, anti-HBs et anti-HBc si exposition à risque. Schéma classique Engerix B20 µg à 0, 1 et 6 mois, au moins 5 mois entre les 2e et 3e doses.";
+    if(has("detenu")||has("depart"))tx+=" Schéma accéléré possible (J0, J7, J21 puis rappel à 12 mois, indispensable), anti-HBs 4 à 8 semaines après le rappel si besoin.";
+    if(dial)tx+=" Dialysé ou immunodéprimé exposé, Engerix B20 µg avec 40 µg par injection (2 doses de 20 µg) à M0, M1, M2 et M6, sérologie annuelle.";
+    if(h>0)tx+=" "+plural(h,"dose")+" déjà documentée"+(h>1?"s":"")+", compléter le schéma.";
+    R(nm,tx,ref);
+   }
+  } else if(!risk.length&&!obl){
+   OK(nm,"Pas de facteur de risque déclaré. Vaccination ciblée sur les situations à risque.",ref);
+  }
+  if(has("migrant")&&!risk.length&&!obl)D(nm+", migrant","Chez l'adulte migrant non immun (sérologie ou TROD AgHBs négatif) exposé à un risque (partenaires multiples, séjour en pays d'endémie), vaccination recommandée. Dépistage systématique AgHBs, anti-HBs, anti-HBc si pays de moyenne ou forte endémicité.","chap. 2.24.2, p. 51-52");
+ })();
+
+ /* ===== Hépatite A ===== */
+ (function(){
+  var ref="chap. 2.8, p. 20-21",nm="Hépatite A",h=n("hepA"),r=[];
+  if(has("inst_handicap")&&ageY<20)r.push("établissement pour jeunes handicapés");
+  if(has("mucov"))r.push("mucoviscidose");
+  if(has("hepat"))r.push("pathologie hépatobiliaire chronique");
+  if(has("famille_hepA")&&ageM>=12)r.push("famille originaire d'un pays de haute endémicité");
+  if(has("hsh"))r.push("HSH");
+  if(has("pro_ped"))r.push("personnel s'occupant d'enfants n'ayant pas atteint l'âge de la propreté");
+  if(has("pro_handicap"))r.push("structure d'accueil de personnes handicapées");
+  if(has("pro_eaux"))r.push("traitement des eaux usées");
+  if(has("pro_resto"))r.push("restauration collective");
+  if(has("contact_hepA"))r.push("entourage d'un cas confirmé");
+  if(!r.length)return;
+  if(h>=2){OK(nm,"Schéma complet déclaré (2 doses).",ref);return;}
+  var t="Indication "+J(r)+". ";
+  if(ageY<16)t+="De 12 mois à 15 ans, Avaxim 80 (rappel 6 mois à 10 ans après) ou Havrix 720 (rappel 6 à 12 mois, jusqu'à 5 ans). ";
+  else t+="Adulte, Avaxim 160 ou Havrix 1440 puis rappel 6 à 12 mois plus tard, ou Vaqta 50 puis rappel 6 à 18 mois. ";
+  if(h===1)t+="Une dose déjà reçue, compléter par la dose de rappel. ";
+  if(has("contact_hepA"))t+="Autour d'un cas, vacciner le plus tôt possible sans sérologie préalable et dans les 14 jours après le début des signes, pour les personnes nées après 1945, sans ictère ni séjour de plus d'un an en pays de forte endémie. Sinon sérologie préalable si le délai le permet. ";
+  if(dob.getFullYear()<1945||has("hsh")||has("hepat"))t+="Sérologie préalable recommandée en cas de naissance avant 1945 (HSH et hépatopathie, sérologie préalable en situation de tension d'approvisionnement). ";
+  R(nm,t.trim(),ref);
+ })();
+
+ /* ===== Méningocoques ===== */
+ (function(){
+  var ref="chap. 2.11, p. 26-27",a=n("acwy"),b=n("mnb"),a11=sel("acwy11")==="oui";
+  if(ageM>=6&&ageM<24){
+   var ea=ageM>=12?2:1;
+   if(a<ea)R("Méningocoque ACWY","Obligatoire pour les enfants nés depuis le 1er janvier 2023. Nimenrix à 6 mois puis rappel à 12 mois (Nimenrix ou MenQuadfi). Rattrapage entre 12 et 24 mois, une dose d'ACWY pour tout nourrisson jamais vacciné, y compris déjà vacciné contre le C. "+plural(a,"dose")+" documentée"+(a>1?"s":"")+".",ref);
+   else OK("Méningocoque ACWY","Schéma à jour pour l'âge.",ref);
+  }
+  if(ageM>=3&&ageM<24){
+   var eb=ageM>=12?3:(ageM>=5?2:1);
+   if(b<eb)R("Méningocoque B","Obligatoire pour les enfants nés depuis le 1er janvier 2023. Bexsero à 3 mois, 5 mois, rappel à 12 mois. Rattrapage selon l'âge de début (2 à 5 mois rappel entre 12 et 15 mois, 6 à 11 mois rappel dans la 2e année, 12 à 23 mois 2 doses puis rappel). "+plural(b,"dose")+" documentée"+(b>1?"s":"")+".",ref);
+   else OK("Méningocoque B","Schéma à jour pour l'âge.",ref);
+  }
+  if(ageY>=2&&ageY<=4){
+   if(a<1)R("Méningocoque ACWY, rattrapage transitoire","Une dose entre 2 et 4 ans révolus, y compris pour les enfants déjà vaccinés contre le méningocoque C. Obligatoire pour les enfants nés depuis le 1er janvier 2023 non vaccinés avant 2 ans.",ref);
+   if(b<2)R("Méningocoque B, rattrapage transitoire","Deux doses de Bexsero à au moins 1 mois d'intervalle entre 2 et 4 ans révolus. Obligatoire pour les enfants nés depuis le 1er janvier 2023 non vaccinés avant 2 ans.",ref);
+  }
+  if(ageY>=11&&ageY<=14){
+   if(!a11)R("Méningocoque ACWY, adolescent","Une dose de vaccin tétravalent conjugué (Nimenrix, MenQuadfi ou Menveo) entre 11 et 14 ans, quel que soit le statut vaccinal antérieur.",ref);
+   else OK("Méningocoque ACWY","Dose de 11 à 14 ans déjà reçue.",ref);
+  }
+  if(ageY>=15&&ageY<=24){
+   if(!a11)R("Méningocoque ACWY, rattrapage","Rattrapage entre 15 et 24 ans révolus, une dose de Nimenrix, MenQuadfi ou Menveo.",ref);
+   else OK("Méningocoque ACWY","Dose à partir de 11 ans déjà reçue.",ref);
+   D("Méningocoque B","La vaccination peut être proposée entre 15 et 24 ans révolus. Bexsero 2 doses espacées d'au moins 1 mois, ou Trumenba 2 doses à 6 mois, ou 3 doses.",ref);
+  }
+  if(ageY>=2&&(immuno&&(has("greffe_csh")||has("complement"))||has("asplenie")||has("complement")||has("greffe_csh"))){
+   R("Méningocoques ACWY et B, risque élevé","Asplénie, déficit en complément ou en properdine, traitement anti-complément ou greffe de CSH. Vaccin tétravalent conjugué ACWY (1 dose) et vaccin B (Bexsero 2 doses à 1 mois ou Trumenba), rappel de chaque vaccin tous les 5 ans si le risque persiste. Si vaccin polyosidique non conjugué antérieur, attendre 3 ans. Vaccination aussi recommandée pour l'entourage familial.",ref);
+  }
+  if(has("contact_iim"))R("Méningocoque ACWY, contact d'un cas","Vaccin ACWY pour les sujets contacts d'un cas A, C, W ou Y, au plus tard 10 jours après le dernier contact (Nimenrix dès 6 semaines, Nimenrix ou MenQuadfi dès 12 mois, Menveo dès 2 ans). Pour le B, pas de vaccination des contacts d'un cas sporadique, la chimioprophylaxie reste la mesure principale.",ref);
+  if(has("pro_mening"))R("Méningocoques ACWY et B, laboratoire","Vaccination recommandée pour les personnels de laboratoires de recherche travaillant spécifiquement sur le méningocoque.",ref);
+ })();
+
+ /* ===== HPV ===== */
+ (function(){
+  var ref="chap. 2.12, p. 28",h=n("hpv"),early=has("hpv_early"),nm="Papillomavirus humains (Gardasil 9)";
+  if(ageY>=11&&ageY<=14){
+   if(h>=2)OK(nm,"Schéma à 2 doses complet.",ref);
+   else R(nm,(h===1?"Une dose déjà reçue, la 2e dose est à faire 5 à 13 mois après la première. ":"")+"Entre 11 et 14 ans révolus, 2 doses espacées de 5 à 13 mois. Vaccination gratuite proposée en classe de 5e.",ref);
+  } else if(ageY>=15&&ageY<=26){
+   var need=early?2:3;
+   if(h>=need)OK(nm,"Schéma complet.",ref);
+   else R(nm+", rattrapage",(h>0?plural(h,"dose")+" déjà reçue"+(h>1?"s":"")+", compléter le schéma. Pas de contre-indication à compléter un schéma incomplet. ":"")+"Rattrapage jusqu'à 26 ans révolus, 3 doses selon le schéma 0, 2 et 6 mois, à faire en moins d'un an ("+(early?"2 doses si la première a été donnée avant 15 ans":"schéma à 3 doses à partir de 15 ans")+"). Toute nouvelle vaccination commence avec Gardasil 9.",ref);
+  } else if(ageY>26&&h>0&&h<(early?2:3)){
+   D(nm,"Schéma commencé, aucune contre-indication à le compléter.",ref);
+  }
+  if(F&&ageY>=25&&ageY<=65)OK("Dépistage du cancer du col","Le dépistage reste nécessaire chez les femmes vaccinées ou non, de 25 à 65 ans (cytologie de 25 à 30 ans, test HPV-HR à partir de 30 ans).",ref);
+  if(has("attente_greffe")&&ageY>=9&&ageY<11)D(nm,"Enfant candidat à une transplantation d'organe solide, la vaccination peut être initiée dès 9 ans.",ref);
+ })();
+
+ /* ===== Pneumocoque ===== */
+ (function(){
+  var ref="chap. 2.13, p. 29-30",nm="Pneumocoque",
+      risk=immuno||has("asplenie")||tag("pnc").length>0||has("attente_greffe")&&has("irc");
+  var why2=why("pnc",[].concat(immuno?["immunodépression"]:[]).concat(has("asplenie")?["asplénie"]:[]));
+  var pc=n("pnc");
+  if(ageM<24){
+   var exp=risk?(ageM>=11?4:(ageM>=4?3:(ageM>=3?2:(ageM>=2?1:0)))):(ageM>=11?3:(ageM>=4?2:(ageM>=2?1:0)));
+   if(ageM<2)OK(nm,"Primovaccination à débuter à 2 mois.",ref);
+   else if(pc<exp)R(nm+", nourrisson","Vaccin conjugué VPC13 (Prevenar 13) ou VPC15 (Vaxneuvance). "+(risk||has("premature")?"Schéma renforcé pour prématuré ou nourrisson à risque, 3 doses à 2, 3 et 4 mois puis rappel à 11 mois.":"2 doses à 2 et 4 mois puis rappel à 11 mois.")+" "+plural(pc,"dose")+" documentée"+(pc>1?"s":"")+". Rattrapage de 7 à 11 mois, 2 doses à 2 mois d'intervalle puis rappel un an plus tard, de 12 à 23 mois, 2 doses à au moins 2 mois d'intervalle.",ref);
+   else OK(nm,"Schéma à jour pour l'âge.",ref);
+  } else if(ageY<18){
+   if(risk){
+    var t="Enfant ou adolescent à risque élevé ("+J(why2)+"). ";
+    if(ageY<5)t+="Non vacciné par un vaccin conjugué, 2 doses de VPC13 ou VPC15 à 2 mois d'intervalle puis 1 dose de VPP23 (Pneumovax) au moins 2 mois après. Déjà vacciné avant 24 mois par VPC13 ou VPC15, 1 dose de VPP23 au moins 2 mois après la dernière dose conjuguée.";
+    else t+="Non vacciné, 1 dose de VPC13 ou VPC15 suivie de 1 dose de VPP23 au moins 2 mois après. Déjà vacciné par la séquence VPC13 ou VPC15 puis VPP23, nouvelle dose de VPP23 5 ans après la précédente. Déjà vacciné par VPP23 seul, 1 dose de VPC13 ou VPC15 si plus d'1 an, puis VPP23 au moins 5 ans après le précédent VPP23.";
+    R(nm+", risque élevé",t,ref);
+   }
+  } else {
+   var hist=sel("pncHist"),lastP=dt("pncLast"),t2="";
+   var why3=why2.slice();if(ageY>=65)why3.unshift("65 ans et plus");
+   if(ageY>=65||risk){
+    var nm2=nm+(ageY>=65&&!risk?", 65 ans et plus":", adulte à risque élevé");
+    var base="Une dose unique de Prevenar 20 (VPC20) ou de Capvaxive (VPC21). Rappel non établi, intérêt d'une administration séquentielle non établi.";
+    if(hist==="vpc2021")OK(nm,"Vaccination antérieure par VPC20 ou VPC21, pas de rappel établi à ce jour.",ref);
+    else if(hist===""){R(nm2,"Indication "+J(why3)+". "+base,ref);}
+    else if(hist==="vpc13"||hist==="vpp23"){
+     R(nm2,"Indication "+J(why3)+". Une seule dose antérieure de "+(hist==="vpc13"?"VPC13":"VPP23")+", une dose de VPC20 ou VPC21 si la vaccination antérieure remonte à plus d'1 an. "+base,ref);
+    } else if(hist==="vpc13vpp23"){
+     var okd=lastP?addY(lastP,5):null;
+     if(okd&&okd>now)D(nm2,"Séquence VPC13 puis VPP23 déjà faite. Une dose de VPC20 ou VPC21 est possible en respectant 5 ans après le VPP23, soit à partir du "+fmt(okd)+".",ref);
+     else R(nm2,"Séquence VPC13 puis VPP23 déjà faite. Une dose de VPC20 ou VPC21 en respectant un délai minimal de 5 ans après le VPP23"+(lastP?" (dernier VPP23 le "+fmt(lastP)+")":" (date à préciser)")+".",ref);
+    }
+    if(ageY>=65&&!risk&&hist!==""&&hist!=="vpc2021"){out.disc.push({v:nm,t:"Pour les 65 ans et plus sans risque particulier, le document donne la dose unique. Les intervalles après vaccination antérieure sont précisés pour les adultes à risque élevé et peuvent servir de repère.",r:ref});}
+   }
+  }
+ })();
+
+ /* ===== Grippe saisonnière ===== */
+ (function(){
+  var ref="chap. 2.7, p. 18-19",nm="Grippe saisonnière";
+  if(ageM<6)return;
+  var r=[];
+  if(ageY>=65)r.push("65 ans et plus");
+  if(pregnant)r.push("grossesse, quel que soit le trimestre");
+  r=r.concat(why("flu"));
+  if(immuno)r.push("immunodépression");
+  if(has("ehpad")||has("medsoc"))r.push("séjour en établissement médico-social ou de soins de suite");
+  if(has("entourage_nourrisson"))r.push("entourage d'un nourrisson de moins de 6 mois à risque");
+  if(has("contact_immuno"))r.push("entourage d'une personne immunodéprimée");
+  if(proSante)r.push("professionnel de santé");
+  if(has("navigant"))r.push("personnel navigant ou guide de voyageurs");
+  if(has("aviaire"))r.push("exposition aux virus influenza porcins ou aviaires");
+  var done=sel("fluNow")==="oui";
+  var vacc;
+  if(ageY>=65)vacc="Efluelda (haute dose) ou Fluad (adjuvanté) de préférence, vaccins à dose standard possibles.";
+  else if(ageM<24)vacc="Flucelvax, Influvac ou Vaxigrip (Flucelvax chez les 6 à 23 mois à risque).";
+  else vacc="Flucelvax, Influvac ou Vaxigrip.";
+  var sched="Une dose annuelle pendant la campagne"+(ageY<9?". Enfant de 6 mois à 8 ans révolus jamais vacciné contre la grippe, 2 doses à au moins 4 semaines d'intervalle":"")+". ";
+  var tx=(terr==="reu"?"À La Réunion la campagne suit l'hémisphère Sud et débute en mai. ":(terr==="may"?"À Mayotte la campagne débute en septembre. ":""));
+  if(r.length){
+   if(done)OK(nm,"Vaccination de la saison déjà faite.",ref);
+   else R(nm,"Indication "+J(r)+". "+sched+vacc+(tx?" "+tx:""),ref);
+  } else if(ageY>=2&&ageY<=17){
+   if(done)OK(nm,"Vaccination de la saison déjà faite.",ref);
+   else D(nm,"Sans comorbidité, la vaccination peut être proposée chaque année à tous les enfants de 2 à 17 ans révolus. "+sched+vacc,ref);
+  }
+ })();
+
+ /* ===== Covid-19 ===== */
+ (function(){
+  var ref="chap. 2.3, p. 12-13",nm="Covid-19";
+  if(ageM<6)return;
+  var r=[];
+  if(ageY>=65)r.push("65 ans et plus");
+  r=r.concat(why("covid"));
+  if(immuno)r.push("immunodépression");
+  if(pregnant)r.push("grossesse");
+  if(has("ehpad"))r.push("résident d'EHPAD ou d'USLD");
+  if(has("contact_immuno"))r.push("entourage d'une personne immunodéprimée ou vulnérable");
+  if(proSante)r.push("professionnel de santé ou médico-social");
+  var delay=(immuno||ageY>=80)?3:6;
+  var last=dt("covidLast"),elig=last?addM(last,delay):null;
+  var vc;
+  if(ageM<60)vc="Enfant de 6 mois à 4 ans, 2 doses espacées de 8 semaines si non vacciné et sans infection documentée, sinon 1 dose de vaccin ARNm spécifique à l'âge.";
+  else if(ageY<12)vc="Enfant de 5 à 11 ans, 1 dose de vaccin ARNm spécifique à l'âge.";
+  else vc="Une dose de vaccin ARNm"+(pregnant?" (ARNm uniquement pendant la grossesse)":" ou de Nuvaxovid")+", quel que soit le passé vaccinal.";
+  var spring=(ageY>=80||immuno||has("ehpad"))?" Une dose supplémentaire est possible au printemps (80 ans et plus, immunodéprimés, résidents d'EHPAD ou d'USLD, très haut risque).":"";
+  if(r.length){
+   if(elig&&elig>now)D(nm,"Indication "+J(r)+". Dernière dose ou infection le "+fmt(last)+", délai minimal de "+delay+" mois, vaccination possible à partir du "+fmt(elig)+". "+vc+spring,ref);
+   else R(nm,"Indication "+J(r)+". Une dose annuelle à l'automne, délai d'au moins "+delay+" mois depuis la dernière dose ou infection. "+vc+spring,ref);
+  } else D(nm,"Hors cible. Toute personne qui le souhaite peut recevoir une dose.",ref);
+ })();
+
+ /* ===== VRS ===== */
+ (function(){
+  var ref="chap. 2.14, p. 31-32",nm="Virus respiratoire syncytial (VRS)",done=sel("vrsDone")==="oui";
+  if(ageY>=75){
+   if(done)OK(nm,"Dose unique déjà reçue, rappel non établi.",ref);
+   else R(nm+", adulte de 75 ans et plus","Une dose d'Abrysvo, d'Arexvy ou de mResvia, sans préférence. Rappel non établi. Pas de prise en charge par l'Assurance Maladie à ce jour.",ref);
+  } else if(ageY>=65){
+   var w=why("vrs");
+   if(w.length){
+    if(done)OK(nm,"Dose unique déjà reçue.",ref);
+    else R(nm+", 65 ans et plus à risque","Pathologie respiratoire chronique (BPCO en particulier) ou cardiaque (insuffisance cardiaque en particulier) susceptible de décompenser. Une dose d'Abrysvo, d'Arexvy ou de mResvia. Pas de prise en charge par l'Assurance Maladie à ce jour.",ref);
+   }
+  }
+  if(pregnant){
+   if(immuno)CI(nm+", grossesse","Abrysvo non recommandé chez la femme enceinte immunodéprimée. Anticorps monoclonal pour le nouveau-né ou le nourrisson.",ref);
+   else if(sa>=32&&sa<=36)R(nm+", grossesse","Une dose d'Abrysvo entre 32 et 36 SA, en amont de la période épidémique et jusqu'à sa fin. Intervalle d'au moins 2 semaines après le dTcaP. Peut être co-administré avec la grippe ou la Covid-19. Si accouchement dans moins de 14 jours ou prématuré, anticorps monoclonal pour le nouveau-né. En cas de grossesse précédente déjà vaccinée, privilégier l'anticorps monoclonal chez le nouveau-né.",ref);
+   else D(nm+", grossesse","À programmer entre 32 et 36 SA avec Abrysvo"+(sa?" (terme actuel "+sa+" SA)":"")+", selon les dates de campagne de l'année.",ref);
+  }
+  if(ageM<12&&!has("mere_abrysvo")){
+   R("VRS, immunisation du nourrisson","Beyfortus en dose unique par voie intramusculaire (50 mg si moins de 5 kg, 100 mg si 5 kg ou plus), dès la naissance et idéalement avant la sortie de maternité pour les nés pendant la campagne, avant la saison épidémique pour les autres. Synagis (15 mg/kg par mois pendant la saison) réservé aux prématurés ou nourrissons à haut risque.",ref);
+  } else if(ageM<12&&has("mere_abrysvo")){
+   OK("VRS, immunisation du nourrisson","Mère vaccinée par Abrysvo avec naissance 14 jours ou plus après. Beyfortus réservé aux enfants dont la mère n'a pas été vaccinée, sauf vaccination jugée inefficace (prématuré).",ref);
+  }
+  if(ageM>=12&&ageM<24&&has("dbp_card"))R("VRS, deuxième saison","Beyfortus 200 mg (2 injections de 100 mg) idéalement avant le début de la deuxième saison, pour les moins de 24 mois restant vulnérables.",ref);
+ })();
+
+ /* ===== ROR ===== */
+ (function(){
+  var ref="chap. 2.18, p. 36-38",nm="Rougeole, oreillons, rubéole (ROR)",r=n("ror"),early=sel("ror_age")==="avant",unkAge=n("ror")>=2&&sel("ror_age")==="",need=early?3:2;
+  var live={live:true};
+  var b80=dob.getFullYear()>=1980;
+  var contact=has("contact_rougeole");
+  var oblig=(proSante||proPed)?" Obligation d'immunisation contre la rougeole pour les professionnels et étudiants des secteurs sanitaire et médico-social et de la petite enfance depuis la loi de financement de la sécurité sociale 2026, modalités à préciser par voie réglementaire.":"";
+  if(ageM<6){return;}
+  if(ageM<12){
+   if(contact)R(nm+", nourrisson contact","Une dose de ROR dans les 72 heures suivant le contact (nourrisson de 6 à 11 mois, de 6 à 8 mois dans un cadre de prescription compassionnelle). Elle sera suivie de 2 doses additionnelles, à 12 mois puis entre 16 et 18 mois.",ref,live);
+   else OK(nm,"Première dose à 12 mois.",ref);
+   return;
+  }
+  if(ageM<18){
+   var e=ageM>=16?2:1;
+   if(r<e)R(nm,"Première dose à 12 mois et seconde entre 16 et 18 mois (au moins 1 mois entre les doses). "+plural(r,"dose")+" documentée"+(r>1?"s":"")+".",ref,live);
+   else OK(nm,"À jour pour l'âge.",ref);
+   return;
+  }
+  if(b80){
+   if(r>=need)OK(nm,"Schéma complet ("+need+" doses)."+(unkAge?" Âge à la première dose non précisé : vérifier qu'elle a été reçue après 12 mois, sinon une troisième dose est nécessaire.":""),ref);
+   else R(nm,"Les personnes nées depuis 1980 doivent avoir reçu 2 doses de vaccin trivalent"+(early?" (3 doses si la première a été reçue avant 12 mois)":"")+", au moins 1 mois entre les doses, quels que soient les antécédents des trois maladies. "+plural(r,"dose")+" documentée"+(r>1?"s":"")+", reste "+plural(need-r,"dose")+". Statut inconnu, 2 doses sans sérologie préalable, aucun risque à vacciner une personne déjà immunisée. Grossesse à éviter dans le mois suivant."+oblig,ref,live);
+  } else {
+   var ind=[];
+   if(F&&(has("projet")||has("postpartum"))&&r===0)ind.push("femme née avant 1980 non vaccinée avec projet de grossesse ou en post-partum");
+   if((proSante||proPed)&&r===0&&!has("rougeole_atcd"))ind.push("professionnel de santé ou de la petite enfance né avant 1980 sans antécédent de rougeole");
+   if(contact&&r===0&&!has("rougeole_atcd"))ind.push("contact d'un cas sans preuve d'immunité");
+   if(ind.length)R(nm,"Né avant 1980, 1 dose de ROR ("+J(ind)+"). Grossesse à éviter dans le mois suivant."+oblig,ref,live);
+   else OK(nm,"Né avant 1980, pas d'indication systématique hors situation particulière.",ref);
+  }
+  if(F&&ageY>=15&&ageY<=49&&r<2&&!pregnant&&b80===false&&r>0)D(nm,"Rubéole, femme née avant 1980 déjà vaccinée une fois, pas de revaccination nécessaire si deux doses ont été reçues.",ref);
+  if(contact&&r>=need)OK("ROR, contact d'un cas de rougeole","Schéma complet, aucune dose supplémentaire.",ref);
+  if(pregnant)D("ROR, rattrapage après l'accouchement","Si moins de 2 doses de ROR, vaccination immédiatement après l'accouchement, de préférence avant la sortie de maternité, même en cas d'allaitement. Sérologies prévaccinale et postvaccinale inutiles.",ref);
+ })();
+
+ /* ===== Varicelle ===== */
+ (function(){
+  var ref="chap. 2.20, p. 41",nm="Varicelle",atcd=sel("varAtcd"),sero=sel("varSero"),vd=n("var");
+  var live={live:true};
+  if(ageM<12)return;
+  var immune=atcd==="oui"||sero==="pos"||vd>=2;
+  if(immune){if(atcd==="oui"||sero==="pos"||vd>=2)OK(nm,"Immunité attestée (antécédent, sérologie positive ou 2 doses).",ref);return;}
+  var direct=[],seroNeeded=[];
+  if(ageY>=12&&ageY<=18)direct.push("adolescent de 12 à 18 ans sans antécédent clinique certain");
+  if(F&&ageY>=18&&ageY<=49)direct.push("femme en âge de procréer sans antécédent de varicelle");
+  if(F&&has("projet"))direct.push("projet de grossesse");
+  if(F&&has("postpartum"))direct.push("suites d'une première grossesse sans antécédent");
+  if(has("contact_immuno"))seroNeeded.push("contact étroit d'une personne immunodéprimée");
+  if(has("attente_greffe")&&!immuno)seroNeeded.push("en attente de greffe d'organe solide, dans les 6 mois précédant la greffe, 2 doses à au moins 1 mois");
+  if(proSante)seroNeeded.push("professionnel de santé, en priorité services à risque de varicelle grave");
+  if(proPed)seroNeeded.push("professionnel de la petite enfance");
+  if(has("migrant")&&ageY>=12&&ageY<=40)seroNeeded.push("migrant de 12 à 40 ans originaire d'un pays tropical");
+  var sch=" Deux doses espacées de 4 à 8 semaines (Varivax) ou de 6 à 10 semaines (Varilrix)"+(vd===1?", une dose déjà reçue, compléter":"")+". Contre-indiqué pendant la grossesse, éviter la grossesse dans le mois suivant.";
+  if(has("contact_varicelle")&&ageY>12&&!pregnant&&!immuno&&vd===0){
+   R(nm+", post-exposition","Contact d'un cas de varicelle ou de zona depuis moins de 3 jours, personne immunocompétente de plus de 12 ans, sans antécédent de varicelle ni de vaccination."+sch,ref,live);
+   return;
+  }
+  if(has("contact_varicelle")&&(pregnant||immuno))D(nm+", personne à risque exposée","Vaccin contre-indiqué. Prophylaxie par immunoglobulines spécifiques pour la femme enceinte ou l'immunodéprimé à risque de varicelle grave.",ref);
+  if(direct.length){
+   if(atcd==="non"||sero==="neg")R(nm,"Indication "+J(direct)+(sero==="neg"?", sérologie négative":"")+"."+sch,ref,live);
+   else D(nm,"Indication "+J(direct)+". Histoire clinique "+(atcd==="douteux"?"douteuse":"non précisée")+", contrôle sérologique préalable possible. Vacciner si sérologie négative."+sch,ref,live);
+  } else if(seroNeeded.length){
+   if(sero==="neg")R(nm,"Indication "+J(seroNeeded)+", sérologie négative."+sch,ref,live);
+   else D(nm,"Indication "+J(seroNeeded)+". Sérologie préalable nécessaire, vacciner si négative."+sch,ref,live);
+  }
+ })();
+
+ /* ===== Zona ===== */
+ (function(){
+  var ref="chap. 2.22, p. 44",nm="Zona (Shingrix)",z=n("zona"),za=dt("zonaAtcd");
+  var tx=" Deux doses espacées de 2 mois (M0, M2), seconde dose possible entre 2 et 6 mois, intervalle réduit à 1 mois si immunisation rapide nécessaire, pas de reprise du schéma après 6 mois. Rappel non établi.";
+  var delay="";
+  if(za){var ok1=addY(za,1);if(ok1>now)delay=" Délai d'au moins 1 an après le dernier zona ou Zostavax, soit à partir du "+fmt(ok1)+".";}
+  if(ageY>=65&&!immuno){
+   if(z>=2)OK(nm,"Schéma complet.",ref);
+   else if(z===1)R(nm,"Une dose reçue, compléter avec la seconde dose (2 à 6 mois après la première)."+delay,ref);
+   else R(nm,"Adulte immunocompétent de 65 ans et plus, y compris après un zona ou Zostavax."+tx+delay,ref);
+  } else if(ageY>=18&&immuno){
+   if(z>=2)OK(nm,"Schéma complet.",ref);
+   else R(nm+", immunodéprimé","Adulte de 18 ans et plus immunodéprimé. Avant un traitement immunosuppresseur, vacciner le plus en amont possible pour finir le schéma idéalement 14 jours avant le début (intervalle réduit à 1 mois)."+tx+(za?" Après un zona, le délai d'un an peut être réduit selon la situation.":""),ref);
+   if(pregnant)D(nm,"Il est préférable de ne pas utiliser Shingrix pendant la grossesse.",ref);
+  }
+  if(breast&&(ageY>=65||immuno))D(nm,"Chez la femme allaitante, administration à évaluer au cas par cas dans le cadre d'une décision médicale partagée.",ref);
+  if(ageY>=18&&ageY<65&&!immuno)OK("Zona","Pas d'indication avant 65 ans chez l'immunocompétent.",ref);
+ })();
+
+ /* ===== BCG ===== */
+ (function(){
+  var ref="chap. 2.19, p. 39-40 et 3.5 p. 56",nm="Tuberculose (BCG)",live={live:true,bact:true};
+  var has_=has;
+  var risk=[];
+  if(has_("tb_pays"))risk.push("pays de forte endémie (naissance, origine d'un parent ou séjour)");
+  if(has_("tb_fam"))risk.push("antécédent familial ou cas récent dans l'entourage");
+  if(has_("idf"))risk.push("résidence en Île-de-France");
+  if(terr==="guy"||terr==="may")risk.push("résidence en Guyane ou à Mayotte");
+  if(has_("precarite"))risk.push("situation défavorable ou précaire");
+  if(sel("bcg")==="oui")return;
+  if(ageM>=1&&ageY<=15&&risk.length){
+   var t="Enfant à risque élevé de tuberculose ("+J(risk)+"). Recommandée dès 1 mois et jusqu'à 15 ans chez l'enfant à risque non vacciné. ";
+   if(terr==="guy"||terr==="may"||has_("tb_fam"))t+="Pour les enfants de Guyane, de Mayotte ou ayant un entourage atteint de tuberculose récente, vaccination avant la sortie de maternité. ";
+   if(ageY>=6)t+="IDR à la tuberculine préalable, la vaccination ne s'applique qu'aux IDR négatives. ";
+   else t+="IDR préalable non nécessaire avant 6 ans sauf séjour ou résidence de plus d'un mois dans un pays de forte incidence. ";
+   t+=(ageM<12?"Dose de 0,05 mL":"Dose de 0,1 mL")+" strictement intradermique (BCG AJVaccines), disponible en centre de vaccination, PMI ou CLAT. En cas de tension d'approvisionnement, priorité aux moins de 5 ans avec un facteur de risque hors seule résidence en Île-de-France, et aux nouveau-nés de Guyane et Mayotte. Pas d'autre vaccination dans le bras du BCG pendant 3 mois.";
+   R(nm,t,ref,live);
+  }
+  if(ageY>=18&&has_("pro_tb"))D(nm+", professionnel","La vaccination BCG n'est plus exigée. Elle peut être proposée au cas par cas par la médecine du travail aux professionnels très exposés, non vaccinés et avec un test immunologique de référence négatif. Revaccination non indiquée.",ref,live);
+ })();
+
+ /* ===== Rotavirus ===== */
+ (function(){
+  var ref="chap. 2.17, p. 35",nm="Rotavirus",rd=n("rota"),live={live:true};
+  if(ageW<6){return;}
+  if(ageW>32)return;
+  if(rd>=3||(rd>=2&&ageW>24))return;
+  if(rd>=2){D(nm,"Rotarix complet avec 2 doses. Une 3e dose n'est nécessaire que si le vaccin utilisé est RotaTeq.",ref,live);return;}
+  R(nm,"Nourrisson de 6 semaines à 6 mois. Rotarix, 2 doses par voie orale à 2 et 3 mois (à compléter avant 24 semaines de vie, 1re dose avant 16 semaines), ou RotaTeq, 3 doses à 2, 3 et 4 mois (à compléter avant 32 semaines de vie, 1re dose avant 12 semaines). Au moins 4 semaines entre les doses, même vaccin pour tout le schéma. Information des parents sur le risque d'invagination intestinale aiguë dans les 7 jours suivant la première dose. Contre-indiqué en cas d'antécédent d'invagination ou de malformation digestive non opérée. Différer en cas de diarrhée, vomissements ou fièvre sévère.",ref,live);
+ })();
+
+ /* ===== Fièvre jaune ===== */
+ (function(){
+  var ref="chap. 2.6, p. 17",nm="Fièvre jaune (Guyane)",f=n("fj");
+  var guy=terr==="guy"||has("sejour_guyane");
+  if(!guy)return;
+  if(ageM<=8){OK(nm,"Non indiquée jusqu'à 8 mois révolus, sauf situation particulière.",ref);return;}
+  var t;
+  if(ageM<=24){
+   if(f>=1)OK(nm,"Dose reçue entre 9 et 24 mois. Seconde dose à partir de 6 ans et dans un délai maximal de 10 ans.",ref);
+   else t="Une dose entre 9 et 24 mois puis une seconde dose à partir de 6 ans, au plus tard 10 ans après.";
+  } else if(f>=1)OK(nm,"Dose unique déjà reçue. Seconde dose seulement en cas de circulation active du virus si la vaccination date de plus de 10 ans, ou 10 ans après pour les femmes vaccinées pendant la grossesse, les personnes vivant avec le VIH ou immunodéprimées, et les personnels de laboratoire.",ref);
+  else t="Dose unique de 0,5 mL (obligatoire pour les résidents de Guyane de plus de 12 mois et toute personne y séjournant). Ne pas dépasser 2 doses sauf immunodéprimé avec suivi des anticorps.";
+  if(t){
+   t+=" Vaccin vivant, à administrer le même jour que le ROR ou à 4 semaines d'intervalle.";
+   if(pregnant){D(nm+", grossesse","Contre-indiquée par principe, peut être justifiée lors d'un séjour en zone d'endémie après évaluation du bénéfice et du risque. Seconde dose 10 ans après si primovaccinée pendant la grossesse.",ref);}
+   else if(breast)D(nm+", allaitement","À reporter tant que le nourrisson n'a pas 6 mois, sauf situation épidémique. Si vaccination, interrompre l'allaitement pendant 15 jours.",ref);
+   else if(has("vih"))R(nm,t+" Contre-indiquée si CD4 inférieurs à 200/mm3 chez l'adulte.",ref,{live:true});
+   else R(nm,t,ref,{live:true});
+  }
+ })();
+
+ /* ===== Dengue et chikungunya ===== */
+ (function(){
+  if(terr==="hex")return;
+  var ref="chap. 2.4, p. 14",nm="Dengue (Qdenga)";
+  var dg=why("dengue");
+  var common=" Deux doses espacées de 3 mois, rappel non établi, en période inter-épidémique. Attendre 6 mois après une dengue récente. Vaccin vivant, contre-indiqué pendant la grossesse, l'allaitement et chez l'immunodéprimé.";
+  if(terr!=="hex"){
+   var dd={live:true};
+   if(ageY>=6&&ageY<=16){
+    if(has("dengue_preuve"))R(nm,"Enfant ou adolescent de 6 à 16 ans avec preuve documentée d'une infection antérieure (biologie ou dengue cliniquement diagnostiquée en contexte épidémique et inscrite au carnet)."+common,ref,dd);
+    else if(has("sca"))D(nm,"Enfant ou adolescent drépanocytaire de 6 à 16 ans sans antécédent de dengue, au cas par cas dans une décision partagée avec les centres de référence et les parents, après information sur les limites (sérotypes DENV-3 et DENV-4)."+common,ref,dd);
+    else D(nm,"Enfant de 6 à 16 ans sans preuve d'infection antérieure. Sérologie ELISA ou EIA possible, le dépistage prévaccinal systématique n'est pas recommandé."+common,ref,dd);
+   } else if(ageY>=17&&ageY<=60&&dg.length){
+    R(nm,"Adulte de 17 à 60 ans avec comorbidité ("+J(dg)+"), avec ou sans antécédent de dengue."+common,ref,dd);
+   }
+  }
+  var cref="chap. 2.1, p. 8",cn="Chikungunya";
+  if(has("chik_confirme")){OK(cn,"Pas d'indication à vacciner après un chikungunya confirmé en 2025 ou 2026.",cref);return;}
+  var base=" Recommandation transitoire dans un contexte d'émergence ou de réémergence (Guadeloupe, Guyane, La Réunion, Martinique, Mayotte, Saint-Barthélemy, Saint-Martin).";
+  var ch=why("chik");
+  if(pregnant||breast){D(cn,"Vimkunya non recommandé chez la femme enceinte ou allaitante, possible au cas par cas selon le risque d'exposition. Ixchiq non recommandé."+base,cref);return;}
+  if(ageY>=65)R(cn+" (Vimkunya)","65 ans et plus, avec ou sans comorbidité. Ixchiq est suspendu à partir de 65 ans.",cref);
+  else if(ageY>=12&&ch.length)R(cn+" (Vimkunya)","12 à 64 ans avec comorbidité ("+J(ch)+"). La durée de protection documentée est limitée à 6 mois."+base,cref);
+  else if(ageY>=12)D(cn+" (Vimkunya)","Peut être proposé dans les autres populations en tenant compte d'une protection documentée limitée à 6 mois et de l'absence de données chez les immunodéprimés."+base,cref);
+  if(ageY>=18&&ageY<65){
+   if(immuno)CI(cn+" (Ixchiq)","Vaccin vivant atténué contre-indiqué chez les personnes immunodéficientes ou immunodéprimées.",cref);
+   else D(cn+" (Ixchiq)","Vaccin vivant atténué, peut être proposé de 18 à 64 ans après examen approfondi du bénéfice et du risque.",cref);
+  }
+ })();
+
+ /* ===== Variole B (Mpox) ===== */
+ (function(){
+  var ref="chap. 2.21, p. 42-43",nm="Variole B (Mpox)";
+  if(has("mpox_atcd")){OK(nm,"Aucune vaccination nécessaire après une variole B contractée depuis 2022.",ref);return;}
+  var why_=[];
+  if(has("hsh")&&has("multi"))why_.push("HSH avec partenaires multiples");
+  if(has("trans_multi"))why_.push("personne trans avec partenaires multiples");
+  if(has("prostitution"))why_.push("situation de prostitution");
+  if(has("pro_lieux_sex"))why_.push("professionnel de lieu de consommation sexuelle");
+  if(has("partenaire_mpox"))why_.push("partenaire ou colocataire d'une personne à très haut risque");
+  var contact=has("contact_mpox");
+  if(!why_.length&&!contact){
+   if(has("hsh"))D(nm+", HSH sans partenaires multiples déclarés","Le calendrier recommande la préexposition aux HSH rapportant des partenaires sexuels multiples. Cette situation n'est pas cochée. Si le patient rapporte des partenaires multiples, cocher « Partenaires sexuels multiples » pour obtenir la recommandation. Schéma, 2 doses de MVA-BN (Imvanex ou Jynneos) espacées d'au moins 28 jours, voie sous-cutanée.",ref);
+   return;
+  }
+  var vc=sel("antivar")==="oui",m=n("mpox");
+  var needed=immuno?3:(vc?1:2);
+  var txt;
+  if(m>=needed&&!(vc&&!immuno&&m===0)){
+   txt="Primovaccination complète. Une dose unique de rappel est recommandée, à distance de la primovaccination.";
+  } else {
+   var rem=Math.max(needed-m,0);
+   txt=(vc?"Vaccination antivariolique avant 1980. ":"")+(immuno?"Immunodéprimé. ":"")+"Reste "+plural(rem,"dose")+" de MVA-BN (Imvanex ou Jynneos), 2 doses espacées d'au moins 28 jours, voie sous-cutanée, 3e dose au moins 28 jours après la 2e pour l'immunodéprimé. Les deux vaccins sont interchangeables.";
+  }
+  if(F&&(pregnant||breast))txt+=" À éviter chez la femme enceinte ou allaitante sauf bénéfice supérieur au risque.";
+  if(ageY<18)txt+=" Mineur, vaccination envisagée au cas par cas par des spécialistes après évaluation stricte du bénéfice et du risque, selon l'information et le consentement prévus par le code de la santé publique.";
+  if(contact)R(nm+", vaccination réactive","Contact à risque. Première dose idéalement dans les 4 jours après le premier contact à risque et au plus tard dans les 14 jours. "+txt,ref);
+  if(why_.length)R(nm+", préexposition","Indication "+J(why_)+" dans le contexte d'alerte sanitaire du calendrier, à confirmer selon la situation du moment. "+txt,ref);
+ })();
+
+ /* ===== Leptospirose et rage ===== */
+ (function(){
+  if(has("pro_lepto"))D("Leptospirose","Vaccination proposée par le médecin du travail au cas par cas après évaluation du risque et mesures de protection. Deux injections à J0 et J15, rappel 4 à 6 mois plus tard puis tous les 2 ans si l'exposition persiste (Spirolept).","chap. 2.15, p. 33");
+  if(has("loisir_lepto"))D("Leptospirose, loisirs","Vaccination possible pour une pratique régulière et durable d'une activité de loisir exposante (eau douce, canoë-kayak, rafting, triathlon). Schéma identique, J0, J15, rappel 4 à 6 mois puis tous les 2 ans si l'exposition persiste.","chap. 2.15, p. 33");
+  if(has("pro_rage")||has("chiro")){
+   R("Rage, préexposition","Recommandée"+(has("chiro")?" pour les chiroptérologues et personnes régulièrement exposées aux chauves-souris":" pour les professionnels exposés")+". Vaccin Rabique Pasteur ou Rabipur, immunocompétent 2 doses à J0 et J7 par voie intramusculaire avec contrôle sérologique 2 à 4 semaines après la 1re dose, immunodéprimé 3 doses (J0, J7, J21 ou 28)."+(has("chiro")?" Rappel à 1 an systématique pour les chiroptérologues, puis selon les sérologies annuelles.":" Rappels selon le niveau d'exposition et les sérologies."),"chap. 2.16, p. 34");
+  }
+ })();
+
+ /* ===== Post-traitement ===== */
+ var IMREF="chap. 2.23.1, p. 45 et tableau 4.4.2, p. 66-70";
+ ["reco","disc"].forEach(function(c){
+  var keep=[];
+  out[c].forEach(function(e){
+   if(e.live&&immuno){
+    CI(e.v,"Vaccin vivant atténué contre-indiqué de principe en cas d'immunodépression, envisageable seulement au cas par cas après balance bénéfice-risque. Indication initiale "+e.t,IMREF);
+   } else if(e.live&&pregnant){
+    CI(e.v,"Vaccin vivant, contre-indiqué pendant la grossesse. Si une vaccination est faite par inadvertance, ce n'est pas un motif d'interruption de grossesse. Grossesse à éviter dans le mois suivant un vaccin vivant. Indication à reprendre après l'accouchement.",e.r);
+   } else if(e.live&&breast&&/Dengue/.test(e.v)){
+    CI(e.v,"Qdenga contre-indiqué pendant l'allaitement.",e.r);
+   } else keep.push(e);
+  });
+  out[c]=keep;
+ });
+ var viral=0;out.reco.concat(out.disc).forEach(function(e){if(e.live&&!e.bact)viral++;});
+ if(viral>=2)out.notes.push("Les vaccins vivants viraux (ROR, varicelle, fièvre jaune, dengue) sont administrés le même jour ou à 4 semaines d'intervalle (chap. 2.24, p. 49).");
+ if(immuno)out.alert="Immunodépression déclarée. Les recommandations pour les déficits immunitaires sont en cours d'actualisation dans le calendrier (p. 45). Pour le VIH, voir aussi les recommandations HAS de juillet 2025, non détaillées dans ce document. Se référer au rapport du HCSP du 7 novembre 2014.";
+ /* notes générales */
+ out.notes.push("Toutes les doses documentées comptent, quel que soit le délai depuis la dernière dose, si l'âge minimal, l'intervalle minimal et la dose adaptée à l'âge ont été respectés (chap. 2.24, p. 49).");
+ out.notes.push("Jusqu'à 4 injections peuvent être faites au cours d'une séance, dans des sites différents espacés d'au moins 2,5 cm, deltoïdes de préférence après 1 an, face antérolatérale de la cuisse avant 1 an, jamais dans la fesse.");
+ out.notes.push("Une infection mineure ou une fièvre de faible intensité ne retarde pas la vaccination. Une fièvre supérieure à 38 °C ou une infection aiguë modérée à sévère peut conduire à la différer de quelques jours.");
+ out.notes.push("Contre-indications définitives, allergie grave connue à un composant ou réaction allergique sévère documentée lors d'une injection précédente (consultation d'allergologie en cas de doute).");
+ if(!P.proof||has("migrant")){
+  out.notes.push("Statut inconnu ou migrant, doser les anticorps antitétaniques et anti-HBs 4 à 8 semaines après une dose adaptée à l'âge et tenir compte du résultat. Les sérologies prévaccinales rougeole, oreillons, rubéole, diphtérie et tétanos ne sont pas recommandées (chap. 2.24, p. 50-52).");
+ }
+ if(has("migrant")){
+  out.notes.push("Migrant primo-arrivant, rattrapage idéalement dans les 4 mois après l'arrivée. Les vaccinations sans preuve ne sont pas comptées. Sérologie VHB (AgHBs, anti-HBs, anti-HBc) en cas de pays de moyenne ou forte endémicité, dépistage VIH et VHC en cas d'exposition, recherche de tuberculose latente (IGRA ou IDR) avant 18 ans et chez l'adulte exposé, sérologie varicelle de 12 à 40 ans pour les originaires de pays tropicaux sans antécédent (chap. 2.24.2, p. 51-52 et tableau 4.5.2, p. 79-81).");
+ }
+ out.notes.push("Prévention du tétanos après une plaie, voir le tableau 4.9 du calendrier (non intégré à cet outil). Vaccinations liées aux voyages, voir l'avis annuel du HCSP, hors calendrier.");
+ return out;
+}
+
+
+/* ---------- Prescription ---------- */
+/* ---------- Vaccins ajoutés par le prescripteur, avec contrôle hors recommandation ---------- */
+var EXTRA={},XQ=null;
+var XCAT=["Diphtérie, tétanos, polio, coqueluche (hexavalent DTCaP-Hib-HBV)","DTCaP, rappel","dTcaP, dose supplémentaire","Haemophilus influenzae b","Hépatite B","Hépatite A","Méningocoque ACWY","Méningocoque B","Papillomavirus humains (Gardasil 9)","Pneumocoque","Grippe saisonnière","Covid-19","Virus respiratoire syncytial (VRS), adulte","Rougeole, oreillons, rubéole (ROR)","Varicelle","Zona","Tuberculose (BCG)","Rotavirus","Fièvre jaune","Dengue (Qdenga)","Chikungunya (Vimkunya)","Variole B (Mpox), préexposition","Leptospirose","Rage, préexposition"];
+function famIds(v){
+ var r=[];
+ if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v))r.push("hexa");
+ if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v))r.push("dtcap");
+ if(/^dTcaP|^dTP|^Coqueluche/.test(v))r.push("dtcapA");
+ if(/^Haemophilus/.test(v))r.push("hib");
+ if(/^Hépatite B/.test(v))r.push("hepB");
+ if(/^Hépatite A/.test(v))r.push("hepA");
+ if(/^Méningocoques? ACWY/.test(v))r.push("acwy");
+ if(/^Méningocoque B|^Méningocoques ACWY et B/.test(v))r.push("mnb");
+ if(/^Papillomavirus/.test(v))r.push("hpv");
+ if(/^Pneumocoque/.test(v))r.push("pnc");
+ if(/^Grippe/.test(v))r.push("flu");
+ if(/^Covid/.test(v))r.push("covid");
+ if(/^VRS|^Virus respiratoire syncytial/.test(v))r.push("vrs");
+ if(/^Rougeole|^ROR/.test(v))r.push("ror");
+ if(/^Varicelle/.test(v))r.push("var");
+ if(/^Zona/.test(v))r.push("zona");
+ if(/^Tuberculose/.test(v))r.push("bcg");
+ if(/^Rotavirus/.test(v))r.push("rota");
+ if(/^Fièvre jaune/.test(v))r.push("fj");
+ if(/^Dengue/.test(v))r.push("dengue");
+ if(/^Chikungunya/.test(v))r.push("chik");
+ if(/^Variole B/.test(v))r.push("mpox");
+ if(/^Leptospirose/.test(v))r.push("lepto");
+ if(/^Rage/.test(v))r.push("rage");
+ return r;
+}
+function warnExtra(title,P,out){
+ var ids=famIds(title),hit=null,cat=null,w=[],A=P.ageY,M=P.ageM;
+ ["reco","disc","ci","ok"].forEach(function(k){out[k].forEach(function(e){if(!hit&&famIds(e.v).some(function(i){return ids.indexOf(i)>-1;})){hit=e;cat=k;}});});
+ if(cat==="ci")w.push("Le calendrier 2026 classe cette vaccination comme contre-indiquée ou à ne pas réaliser. "+hit.t);
+ else if(cat==="ok")w.push("Le calendrier 2026 indique « à jour ou sans indication à ce jour ». "+hit.t);
+ else if(!hit)w.push("Aucune indication retenue par le calendrier 2026 pour ce patient, vaccination hors recommandation.");
+ var imm=["vih","chimio","cortico","immunosupp","greffe_organe","greffe_csh","deficit_imm"].some(P.has),preg=P.F&&P.has("enceinte");
+ var live=ids.some(function(i){return ["ror","var","bcg","rota","fj","dengue"].indexOf(i)>-1;});
+ if(live&&preg)w.push("Vaccin vivant atténué, contre-indiqué pendant la grossesse (calendrier 2026).");
+ if(live&&imm)w.push("Vaccin vivant atténué, contre-indiqué de principe en cas d'immunodépression (calendrier 2026).");
+ if(ids.indexOf("zona")>-1&&A<18)w.push("Shingrix est recommandé à partir de 18 ans.");
+ if(ids.indexOf("hpv")>-1&&M<108)w.push("Gardasil 9, âge minimal de 9 ans (calendrier 2026).");
+ if(ids.indexOf("rota")>-1&&P.ageW>34)w.push("Rotavirus, au-delà de 34 semaines de vie, hors schéma du calendrier 2026.");
+ if(ids.indexOf("chik")>-1&&A<12)w.push("Vimkunya, à partir de 12 ans (calendrier 2026).");
+ if(ids.indexOf("dengue")>-1&&A<4)w.push("Qdenga, âge minimal de 4 ans (autorisation de mise sur le marché).");
+ if(ids.indexOf("ror")>-1&&M<6)w.push("ROR, pas de vaccination avant 6 mois (calendrier 2026).");
+ if(ids.indexOf("var")>-1&&M<12)w.push("Varicelle, vaccination à partir de 12 mois (calendrier 2026).");
+ if(ids.indexOf("mpox")>-1&&A<18)w.push("Mpox chez le mineur, vaccination au cas par cas par des spécialistes (calendrier 2026).");
+ if(ids.indexOf("vrs")>-1&&A<18&&!/grossesse/.test(title))w.push("Vaccin VRS adulte, indiqué à partir de 18 ans.");
+ return {w:w,cat:cat,hit:hit};
+}
+function extraPanel(P,out){
+ var h='<div class="costbox" id="extraBox"><h4>Ajouter un vaccin à l\'ordonnance</h4><div class="covbar"><select id="xSel"><option value="">Choisir un vaccin</option>'+XCAT.map(function(t){return '<option value="'+esc(t)+'">'+esc(t)+'</option>';}).join("")+'</select><button type="button" id="xAdd">Ajouter</button></div>';
+ if(XQ){
+  h+='<div class="alert" id="xWarn"><b>'+esc(XQ.title)+'</b><br>'+XQ.w.map(esc).join("<br>")+'<div class="btns"><button type="button" class="p" id="xYes">Oui, je l\'autorise</button><button type="button" id="xNo">Non, annuler</button></div></div>';
+ }
+ var ks=Object.keys(EXTRA);
+ if(ks.length)h+='<ul class="n">'+ks.map(function(t){return '<li>'+esc(t)+' <button type="button" class="xrm" data-t="'+esc(t)+'">Retirer</button></li>';}).join("")+'</ul>';
+ return h+'</div>';
+}
+function extrasItems(P,out){
+ if(!out.extra.length)return "";
+ var h='<h3 class="cat k-extra"><b>Vaccins ajoutés par le prescripteur</b><span>'+out.extra.length+'</span></h3>';
+ out.extra.forEach(function(e){h+=itemHtml(e,"","extra",P);});
+ return h;
+}
+
+/* ---------- Base du médicament (BDPM, fichiers CIS, COMPO et CIP fournis le 27/11/2026) ---------- */
+var VDB={"60990140":{"n":"ABRYSVO, poudre et solvant pour solution injectable. Vaccin du virus respiratoire syncytial (bivalent, recombinant)","f":"poudre et  solvant pour solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930275573","l":"1 flacon en verre + 1 seringue préremplie en verre de 0,5 mL + adaptateur pour flacon + aiguille(s)","t":"65%","h":196.1,"ttc":197.12,"i":""}],"dose":"une dose de 0,5 mL après reconstitution"},"61104024":{"n":"ACT-HIB 10 microgrammes/0,5 mL, poudre et solvant pour solution injectable en seringue préremplie. Vaccin conjugué de l'Haemophilus type b","f":"poudre et  solvant pour solution injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400933472016","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 mL","t":"65%","h":34.1,"ttc":35.12,"i":""}],"dose":"une dose de 0,5 mL de vaccin reconstitué"},"64431629":{"n":"AREXVY, poudre et suspension pour suspension injectable. Vaccin du Virus Respiratoire Syncytial (VRS) (recombinant, avec adjuvant)","f":"poudre et  suspension pour suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930274170","l":"1 flacon en verre de 120 microgrammes de poudre - 1 flacon en verre de 0,5 ml de suspension","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL"},"62756524":{"n":"AVAXIM 160 U, suspension injectable en seringue préremplie. Vaccin de l'hépatite A (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400934166525","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 1 aiguille(s) attachée","t":"65%","h":21.4,"ttc":22.42,"i":""}],"dose":"une dose de 0,5 ml"},"63777215":{"n":"AVAXIM 80 U PEDIATRIQUE, suspension injectable en seringue préremplie. Vaccin de l'hépatite A (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935677242","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec une aiguille attachée","t":"65%","h":14.26,"ttc":15.28,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : - Vaccination contre l'hépatite A, uniquement chez les patients atteints de mucoviscidose et les patients atteints d'une maladie hépatique chronique active ; JOURNAL OFFICIEL ; 22/02/12"}],"dose":"une dose de 0,5 ml"},"64493883":{"n":"BEXSERO suspension injectable en seringue préremplie. Vaccin méningococcique groupe B (ADNr, composant, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400926863036","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":79.11,"ttc":80.13,"i":""}],"dose":"0,50 ml"},"65150617":{"n":"BEYFORTUS 100 mg, solution injectable en seringue préremplie","f":"solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930268636","l":"1 seringue préremplie en verre de 1 mL + 2 aiguilles","t":"65%","h":401.8,"ttc":402.82,"i":""}],"dose":"une seringue préremplie de 1 mL"},"62438151":{"n":"BEYFORTUS 50 mg, solution injectable en seringue préremplie","f":"solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930268599","l":"1 seringue préremplie en verre de 0,5 mL + 2 aiguilles","t":"65%","h":401.8,"ttc":402.82,"i":""}],"dose":"une seringue préremplie de 0,5 mL"},"62404793":{"n":"BOOSTRIXTETRA, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux (acellulaire multicomposé) et poliomyélitique (inactivé), (adsorbé, à teneur réduite en antigènes)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400936773875","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":21.69,"ttc":22.71,"i":""}],"dose":"une dose"},"69077052":{"n":"CAPVAXIVE, solution injectable en seringue préremplie. Vaccin pneumococcique polyosidique conjugué (21-valent)","f":"solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930311462","l":"1 seringue préremplie unidose en verre de 0,5 mL + 1 aiguille","t":"65%","h":56.53,"ttc":57.55,"i":""}],"dose":"une dose 0,5 mL"},"64098181":{"n":"CERVARIX, suspension injectable en seringue pré-remplie .Vaccin Papillomavirus Humain [Types 16, 18] (Recombinant, avec adjuvant, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400938164237","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 1 aiguille(s)","t":"65%","h":94.03,"ttc":95.05,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : Prévention des infections dues à certains papillomavirus humains (HPV), selon le calendrier vaccinal en vigueur (de 11 à 19 ans révolus) ; JOURNAL OFFICIEL ; 07/05/13"}],"dose":"une dose de 0,5 ml"},"64397504":{"n":"COMIRNATY JN.1 10 microgrammes/dose, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930299753","l":"10 flacon(s) en verre multidose(s) de 6 dose(s)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,3 mL"},"65290793":{"n":"COMIRNATY JN.1 3 microgrammes/dose, dispersion à diluer pour dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion à diluer pour dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930299777","l":"10 flacon(s) en verre multidose(s) de 3 dose(s)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose après dilution"},"64281916":{"n":"COMIRNATY JN.1 30 microgrammes/dose, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930299760","l":"10 flacon(s) en verre multidose(s) de 6 dose(s)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,3 mL"},"67364121":{"n":"COMIRNATY LP.8.1 10 microgrammes/dose, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930325544","l":"10 flacons multidoses en verre de 6 doses - 60 doses","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,3 mL"},"64208590":{"n":"COMIRNATY LP.8.1 3 microgrammes/dose, dispersion à diluer pour dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion à diluer pour dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930325568","l":"10 flacons en verre multidoses de 3 doses - 30 doses","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,3 mL après dilution"},"63466367":{"n":"COMIRNATY LP.8.1 30 microgrammes/dose, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930325506","l":"10 flacons en verre multidoses de 6 doses, 60 doses","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,3 mL"},"66974680":{"n":"DUKORAL, suspension et poudre effervescente pour suspension buvable.Vaccin du choléra (inactivé, buvable)","f":"suspension et  poudre effervescent(e) pour suspension buvable","v":"orale","c":"Commercialisée","p":[{"cip":"3400936512580","l":"2 flacon(s) en verre de 3 ml - 2 sachet(s)-dose(s) polyester polyéthylène basse densité (PEBD) aluminium de 5,6 g","t":"","h":null,"ttc":null,"i":""}],"dose":"3 ml"},"67823603":{"n":"EFLUELDA TETRA, suspension injectable en seringue préremplie Vaccin grippal quadrivalent (inactivé, à virion fragmenté), 60 microgrammes HA/souche","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400930205402","l":"1 seringue préremplie en verre de 0,7 ml avec aiguille séparée, munie d’un bouchon-piston (Bromobutyle) et d’un capuchon de protection","t":"65%","h":30.9,"ttc":31.92,"i":""}],"dose":"une dose de 0,7 ml"},"62048742":{"n":"EFLUELDA, suspension injectable en seringue préremplie.Vaccin grippal trivalent (inactivé, à virion fragmenté), 60 microgrammes HA/souche","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930305010","l":"1 seringue préremplie en verre de 0,5 mL avec aiguille","t":"65%","h":23.97,"ttc":24.99,"i":""}],"dose":"une dose de 0,5 mL"},"69431992":{"n":"ENCEPUR 1,5 microgrammes/0,5 ml, suspension injectable en seringue préremplie. Vaccin de l'encéphalite à tiques (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930198391","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) séparée","t":"","h":null,"ttc":null,"i":""},{"cip":"3400936774537","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille attachée","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 ml"},"65782652":{"n":"ENGERIX B 10 microgrammes/0,5 mL, suspension injectable en seringue préremplie. Vaccin de l'hépatite B (ADNr), (adsorbé) (VHB)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935167095","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":9.18,"ttc":10.2,"i":""}],"dose":"une dose de 0,5 ml"},"62279329":{"n":"ENGERIX B 20 microgrammes/1 mL, suspension injectable en seringue préremplie. Vaccin de l'hépatite B (ADNr), (adsorbé) (VHB)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935166906","l":"1 seringue(s) préremplie(s) en verre de 1 ml avec aiguille(s)","t":"65%","h":15.79,"ttc":16.81,"i":""}],"dose":"une dose de 1 ml"},"64090291":{"n":"FLUAD suspension injectable en seringue préremplie.Vaccin antigrippal (antigènes de surface, inactivé, avec adjuvant)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930304716","l":"1 seringue préremplie en verre de 0,5 mL avec aiguille","t":"65%","h":23.97,"ttc":24.99,"i":""}],"dose":"une dose de 0,5 mL en seringue préremplie"},"62464573":{"n":"FLUARIXTETRA, suspension injectable en seringue préremplie. Vaccin grippal inactivé à virion fragmenté","f":"suspension injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930029220","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguilles","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 ml"},"62752472":{"n":"FLUCELVAX suspension injectable en seringue préremplie. Vaccin antigrippal inactivé (antigène de surface, préparé sur cultures cellulaires)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930304686","l":"1 seringue préremplie en verre de 0,5 mL avec aiguille","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 mL"},"65017887":{"n":"GARDASIL 9, suspension injectable en seringue préremplie. Vaccin Papillomavirus Humain 9-valent (Recombinant, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930056202","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":115.84,"ttc":116.86,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : Protection contre le virus HPV, et donc contre les problèmes de santé suivants qu'il peut entraîner : - Lésions précancéreuses du col de l'utérus chez les personnes dont la capacité à se défendre contre les infections est diminuée. - Cancers du col de l'utérus. - Lésions précancéreuses et cancers de la vulve chez les p"}],"dose":"une dose de 0,5 ml"},"60386414":{"n":"HAVRIX 1440 U/1 mL ADULTES, suspension injectable en seringue préremplie. Vaccin de l'hépatite A (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400933775155","l":"1 seringue(s) préremplie(s) en verre de 1 ml avec aiguille(s)","t":"65%","h":21.4,"ttc":22.42,"i":""}],"dose":"1 mL"},"60152436":{"n":"HAVRIX NOURRISSONS ET ENFANTS 720 U/0,5 mL, suspension injectable en seringue préremplie. Vaccin de l'hépatite A (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400934760457","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":14.26,"ttc":15.28,"i":""}],"dose":"0,5 mL"},"64646891":{"n":"HBVAXPRO 10 microgrammes, suspension injectable en seringue préremplie. Vaccin de l'hépatite B (ADNr)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400936924642","l":"1 seringue(s) préremplie(s) en verre de 1 ml avec 2 aiguille(s)","t":"65%","h":15.03,"ttc":16.05,"i":""}],"dose":"1 ml"},"69352630":{"n":"HBVAXPRO 5 microgrammes, suspension injectable en seringue préremplie. Vaccin de l'hépatite B (ADNr)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400936924291","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":8.75,"ttc":9.77,"i":""}],"dose":"0,5 ml"},"60645557":{"n":"HEXYON, suspension injectable en seringue préremplie","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400927350078","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 1 aiguille(s)","t":"65%","h":32.68,"ttc":33.7,"i":""},{"cip":"3400927350368","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":32.68,"ttc":33.7,"i":""}],"dose":"0,50 ml"},"63513354":{"n":"IMOVAX POLIO, suspension injectable en seringue préremplie. Vaccin poliomyélitique (inactivé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400932575503","l":"1 seringue(s) pré-remplie(s) en verre de 0,5 ml","t":"65%","h":4.34,"ttc":5.36,"i":""}],"dose":"une dose de 0,5 ml"},"60215623":{"n":"IMVANEX, suspension injectable . Vaccin antivariolique et anti-variole du singe (virus vivant modifié de la vaccine Ankara)","f":"suspension injectable","v":"sous-cutanée","c":"Non commercialisée","p":[],"dose":"une dose de 0,5 mL"},"62966063":{"n":"INFANRIX hexa, poudre et suspension pour suspension injectable en seringue préremplie. Vaccin diphtérique(D), tétanique(T), coquelucheux (acellulaire, multicomposé)(Ca), de l'hépatite B (ADNr)(HepB), poliomyélitique(inactivé)(P) et de l'Haemophilus influe","f":"poudre et  suspension pour suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400935495839","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":32.05,"ttc":33.07,"i":""}],"dose":"un flacon"},"69543678":{"n":"INFANRIXQUINTA, poudre et suspension pour suspension injectable. Vaccin diphtérique (D), tétanique (T), coquelucheux (acellulaire, multicomposé) (Ca), poliomyélitique (inactivé) (P) et conjugué de l’Haemophilus influenzae type b (Hib), adsorbé","f":"poudre et  suspension pour suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400935524737","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) séparée(s)","t":"65%","h":23.58,"ttc":24.6,"i":""}],"dose":"une dose de 0,5 ml après reconstitution"},"69777706":{"n":"INFANRIXTETRA, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux acellulaire, poliomyélitique inactivé, adsorbé","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[],"dose":"0,5 ml"},"60716805":{"n":"INFLUVAC TETRA, suspension injectable en seringue préremplie. Vaccin grippal inactivé à antigènes de surface","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400930117712","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 ml"},"63156183":{"n":"INFLUVAC, suspension injectable en seringue préremplie. Vaccin grippal inactivé à antigènes de surface","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930296165","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 mL"},"67395234":{"n":"IXCHIQ, poudre et solvant pour solution injectable. Vaccin contre le chikungunya (vivant)","f":"poudre et  solvant","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930296448","l":"1 flacon unidose en verre + 1 seringue préremplie en verre de 0,5 mL","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL après reconstitution"},"62816512":{"n":"IXIARO, suspension injectable. Vaccin de l'encéphalite japonaise (inactivé, adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400939395975","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 ml"},"64269668":{"n":"M-M-RVAXPRO poudre et solvant pour suspension injectable en seringue préremplie.Vaccin rougeoleux, des oreillons, et rubéoleux (vivant).","f":"poudre et  solvant pour suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400937328210","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre avec 2 aiguille(s)","t":"65%","h":12.89,"ttc":13.91,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : Vaccination contre la rougeole, la rubéole et les oreillons pour les populations suivantes : . Personnes nées depuis 1980 . Femmes nées avant 1980 non vaccinées contre la rubéole, pour qui la vaccination contre la rubéole est recommandée . Personnes nées avant 1980 en situation de cas groupés de rougeole, sans antécéde"}],"dose":"une dose de 0,5 mL"},"65194581":{"n":"M-M-RVAXPRO, poudre et solvant pour suspension injectable. Vaccin rougeoleux, des oreillons, et rubéoleux (vivant)","f":"poudre et  solvant pour suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[],"dose":"une dose de 0,5 ml"},"63301248":{"n":"MENJUGATE 10 microgrammes, suspension injectable en seringue préremplie. Vaccin conjugué méningococcique groupe C","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930017609","l":"1 seringue(s) préremplie(s) en verre de 0,6 ml","t":"65%","h":19.49,"ttc":20.51,"i":""}],"dose":"une dose de 0,5 ml"},"63064137":{"n":"MENQUADFI, solution injectable. Vaccin méningococcique conjugué des groupes A,C,W et Y","f":"solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930244210","l":"1 flacon en verre unidose(s) de 0,5 mL avec seringue + 2 aiguilles","t":"65%","h":39.22,"ttc":40.24,"i":""}],"dose":"une dose de 0,5 mL"},"68046787":{"n":"MENVEO, poudre et solution pour solution injectable. Vaccin méningococcique des groupes A, C, W-135 et Y conjugué","f":"poudre et  solution pour solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400921702903","l":"1 flacon(s) en verre - 1 flacon(s) en verre","t":"65%","h":39.22,"ttc":40.24,"i":""}],"dose":"0,5 ml de vaccin reconstitué"},"64933425":{"n":"MRESVIA, dispersion injectable en seringue préremplie. Vaccin à ARNm contre le virus respiratoire syncytial","f":"dispersion injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930302187","l":"1 seringue préremplie copolymère de cyclooléfines (COC) de 0,5 mL  dans une alvéole en carton","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL"},"69261547":{"n":"NEISVAC, suspension injectable en seringue préremplie. Vaccin méningococcique polyosidique du groupe C (conjugué, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400936277397","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":19.49,"ttc":20.51,"i":""}],"dose":"une dose de 0,5 mL"},"69241562":{"n":"NIMENRIX, poudre et solvant pour solution injectable. Vaccin méningococcique conjugué des groupes A, C, W135 et Y","f":"poudre et  solvant pour solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400922253930","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre avec 2 aiguille(s)","t":"65%","h":39.22,"ttc":40.24,"i":""}],"dose":"une dose de 0,5 ml de solution"},"65689785":{"n":"NUVAXOVID XBB.1.5, dispersion injectable. Vaccin contre la COVID-19 (recombinant, avec adjuvant)","f":"dispersion injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930277409","l":"2 flacons multidoses en verre de 2,5 mL de 5 doses (10 doses)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL (1 flacon contient 5 doses)"},"69544189":{"n":"NUVAXOVID, dispersion injectable. Vaccin contre la COVID-19 (recombinant, avec adjuvant)","f":"dispersion injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930245774","l":"10 flacons multidoses en verre de 5 mL de 10 doses (100 doses)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL (un flacon contient 5 ou 10 doses)"},"69811279":{"n":"PENTAVAC, poudre et suspension pour suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux (acellulaire, multicomposé), poliomyélitique (inactivé) et conjugué de l'haemophilus type b, adsorbé","f":"poudre et  suspension pour suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400936874343","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml muni d'un tip-cap avec 2 aiguille(s) séparées","t":"65%","h":23.58,"ttc":24.6,"i":""}],"dose":"une dose de 0,5 ml après reconstitut"},"60614280":{"n":"PNEUMOVAX, solution injectable en seringue préremplie. Vaccin pneumococcique polyosidique","f":"solution injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930044384","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":18.67,"ttc":19.69,"i":""}],"dose":"une dose de 0,5 ml"},"67786749":{"n":"PREVENAR 13 suspension injectable. Vaccin pneumococcique polyosidique conjugué (13-valent, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400939901152","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s)","t":"65%","h":48.82,"ttc":49.84,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans le cas suivant : Vaccination contre les infections invasives à pneumocoques chez les patients suivants : - Nourrissons de 6 semaines à 2 ans - Enfants à partir de 2 ans, présentant un risque élevé d'infection à cause de certaines pathologies - Adultes et personnes âgées Vaccination contre les pneumonies bactériennes chez les patients sui"}],"dose":"une dose (0,5 ml)"},"62189757":{"n":"PREVENAR 20, suspension injectable en seringue préremplie. Vaccin pneumococcique polyosidique conjugué (20-valent, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930247853","l":"1 seringue préremplie en verre de 0,5 ml + 1 aiguille","t":"65%","h":56.53,"ttc":57.55,"i":""}],"dose":"une dose de 0,5 mL"},"61896473":{"n":"PRIORIX, poudre et solvant pour solution injectable en seringue préremplie. Vaccin rougeoleux, des oreillons et rubéoleux vivant","f":"poudre et  solvant pour solution injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935137340","l":"1 flacon(s) en verre de 1  dose(s) - 1 seringue(s) préremplie(s) en verre de 0,5  ml avec 2 aiguille(s)","t":"65%","h":12.89,"ttc":13.91,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : - Vaccination des personnes nées depuis 1980 - Vaccination des femmes nées avant 1980 non vaccinées contre la rubéole - Vaccination des personnes nées avant 1980 en situation de cas groupés de rougeole, sans antécédent connu de rougeole ; JOURNAL OFFICIEL ; 11/07/12"}],"dose":"une dose de 0,5 ml de solution reconstitué"},"69091949":{"n":"QDENGA, poudre et solvant pour solution injectable en seringue préremplie","f":"poudre et  solvant pour solution injectable","v":"sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930266458","l":"1 flacon en verre de 1 dose - 1 seringue préremplie en verre de 0,5 mL + 2 aiguilles","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL après reconstitution"},"66800338":{"n":"RABIPUR, poudre et solvant pour solution injectable en seringue préremplie. Vaccin rabique (inactivé)","f":"poudre et  solvant pour solution injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930071595","l":"1 flacon en verre - 1 seringue préremplie en verre de 1 ml et 2 aiguilles séparées une pour la reconstitution et une pour l’administration","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 1 ml"},"67619892":{"n":"REPEVAX, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux (acellulaire, multicomposé) et poliomyélitique (inactivé), (adsorbé, à teneur réduite en antigène(s))","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400936873742","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml munie d'un bouchon-piston chlorobutyle élastomère sans aiguille attachée avec un capuchon tip","t":"65%","h":21.69,"ttc":22.71,"i":""},{"cip":"3400936873971","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml munie d'un bouchon-piston chlorobutyle élastomère sans aiguille attachée avec un capuchon tip","t":"65%","h":21.69,"ttc":22.71,"i":""}],"dose":"une dose de 0,5 ml"},"60917345":{"n":"REVAXIS, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique et poliomyélitique (inactivé), adsorbé, à teneur réduite en antigènes","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400936876064","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) avec tip-cap","t":"65%","h":8.8,"ttc":9.82,"i":""},{"cip":"3400936876293","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s) avec tip-cap","t":"65%","h":8.8,"ttc":9.82,"i":""}],"dose":"0,5 ml"},"60755263":{"n":"ROTARIX, suspension buvable en applicateur prérempli pour administration orale. Vaccin à rotavirus, vivant","f":"suspension buvable","v":"orale","c":"Non commercialisée","p":[],"dose":"une dose de 1,5 mL"},"60886387":{"n":"ROTARIX, suspension buvable en tube souple. Vaccin à rotavirus, vivant","f":"suspension buvable","v":"orale","c":"Commercialisée","p":[{"cip":"3400939020228","l":"1 tube souple polyéthylène de 1,5 mL","t":"65%","h":58.45,"ttc":59.47,"i":""}],"dose":"une dose de 1,5 mL"},"66396810":{"n":"ROTATEQ, solution buvable. Vaccin Rotavirus (vivant, oral)","f":"solution buvable","v":"orale","c":"Commercialisée","p":[{"cip":"3400937622363","l":"1 tube unidose souple polyéthylène basse densité (PEBD) suremballée(s)/surpochée(s) de 2 ml","t":"65%","h":52.16,"ttc":53.18,"i":""}],"dose":"une dose de 2 ml"},"62887096":{"n":"SHINGRIX, poudre et suspension pour suspension injectable. Vaccin zona (recombinant, avec adjuvant)","f":"poudre et  suspension pour suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930141861","l":"1 flacon en verre de 50 microgrammes de poudre  - 1 flacon en verre de 0,5 ml de suspension","t":"65%","h":188.37,"ttc":189.39,"i":""}],"dose":"une dose de 0,5 ml après reconstitution"},"66689795":{"n":"SPIKEVAX 0,2 mg/mL, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930219553","l":"10 flacon(s) multidose(s) en verre","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL ou 50 microgrammes pour une dose de 0,25 mL"},"62609613":{"n":"SPIKEVAX BIVALENT ORIGINAL/OMICRON BA.1 (50 microgrammes/50 microgrammes)/ml, dispersion injectable, Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930259528","l":"10 flacon(s) multidose(s) en verre de 5 dose(s)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL ou 12,5 microgrammes pour une dose de 0,25 mL"},"69556437":{"n":"SPIKEVAX BIVALENT ORIGINAL/OMICRON BA.4-5 25 microgrammes/25 microgrammes, dispersion injectable. Vaccin à ARNm contre la COVID-19","f":"dispersion injectable","v":"intramusculaire","c":"Non commercialisée","p":[{"cip":"3400930266472","l":"10 flacon(s) unidose(s) en verre (10 doses)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL"},"64175998":{"n":"SPIROLEPT 200 millions U/ml, suspension injectable en seringue préremplie. Vaccin leptospires inactivé","f":"suspension injectable","v":"sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935147165","l":"1 seringue(s) préremplie(s) en verre de 1 ml avec aiguille","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 1mL"},"68844917":{"n":"STAMARIL, poudre et solvant pour suspension injectable en récipient multidose, Vaccin de la fièvre jaune (vivant)","f":"poudre et  solvant pour suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400936122123","l":"10 flacon(s) en verre de 10 dose(s) - 10 flacon(s) en verre de 5 mL","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL après reconstitution"},"62102962":{"n":"STAMARIL, poudre et solvant pour suspension injectable en seringue préremplie. Vaccin de la fièvre jaune (Vivant)","f":"poudre et  solvant pour suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400936993310","l":"1 flacon(s) en verre de 1 dose(s) - 1 seringue(s) préremplie(s) en verre de 0,5 ml avec deux aiguille(s) séparées","t":"","h":null,"ttc":null,"i":""},{"cip":"3400936993488","l":"10 flacon(s) en verre de 1 dose(s) - 10 seringue(s) préremplie(s) en verre de 0,5 ml avec deux aiguille(s) séparées","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 mL après reconstitution"},"66543281":{"n":"TETRAVAC-ACELLULAIRE, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux acellulaire et poliomyélitique (inactivé), adsorbé","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400934822353","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml","t":"65%","h":13.01,"ttc":14.03,"i":""},{"cip":"3400936874633","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 1 aiguille séparée, avec tip-cap","t":"65%","h":13.01,"ttc":14.03,"i":""}],"dose":"une dose de 0,5 ml"},"61440306":{"n":"TICOVAC 0,25 ml ENFANTS, suspension injectable en seringue préremplie. Vaccin de l'encéphalite à tiques (virus entier inactivé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400936774827","l":"1 seringue(s) préremplie(s) en verre de 0,25 ml avec aiguille(s) séparée par seringue","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,25 ml"},"69663909":{"n":"TICOVAC 0,5 ml ADULTES, suspension injectable en seringue préremplie. Vaccin de l'encéphalite à tiques (virus entier inactivé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400927841705","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) séparée par seringue","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose unitaire de 0,5 ml"},"65802140":{"n":"TRUMENBA, suspension injectable en seringue préremplie. Vaccin méningococcique groupe B (recombinant, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930096376","l":"1 seringue préremplie en verre de 0,5 ml avec aiguille","t":"65%","h":79.11,"ttc":80.13,"i":""}],"dose":"une dose de 0,50 ml"},"65991659":{"n":"TWINRIX ADULTE, suspension injectable en seringue préremplie. Vaccin de l'hépatite A (inactivé) et de l'hépatite B (ADNr) (HAB) (adsorbé)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400935676931","l":"1 seringue(s) préremplie(s) avec aiguille(s) de 1  ml","t":"","h":null,"ttc":null,"i":""}],"dose":"1 ml"},"68790394":{"n":"TYPHIM Vi, solution injectable en seringue préremplie. Vaccin typhoïdique polyosidique","f":"solution injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400936992948","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec 1 aiguille séparée","t":"","h":null,"ttc":null,"i":""},{"cip":"3400936993020","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec deux aiguilles séparées","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,5 ml"},"61077869":{"n":"VACCIN BCG AJVaccines, poudre et solvant pour suspension injectable. Vaccin BCG, lyophilisé","f":"poudre et  solvant pour suspension injectable","v":"intradermique","c":"Commercialisée","p":[{"cip":"3400936466135","l":"5 flacon(s) de poudre en verre jaune(brun) - 5 flacon(s) de solvant en verre de 1 ml","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,1 ml"},"67718545":{"n":"VACCIN RABIQUE PASTEUR, poudre et solvant pour suspension injectable. Vaccin rabique, inactivé","f":"poudre et  solvant pour suspension injectable","v":"intradermique;intramusculaire","c":"Commercialisée","p":[{"cip":"3400933048877","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) avec protège-aiguille","t":"","h":null,"ttc":null,"i":""}],"dose":"0,5 mL après reconstitution"},"62087670":{"n":"VAQTA 50 U/1 ml, suspension injectable en seringue préremplie. Vaccin de l’hépatite A, inactivé, adsorbé. Pour adultes","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400938309959","l":"1 seringue(s) préremplie(s) en verre de 1 ml munie d'un bouchon-piston, d'un protège-embout, avec 2 aiguille(s) séparées","t":"65%","h":21.4,"ttc":22.42,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans les cas suivants : Vaccination contre l'hépatite A chez les patients atteints de mucoviscidose et chez ceux atteints d'hépatopathies chroniques actives (en particulier les hépatites B et C). ; JOURNAL OFFICIEL ; 29/07/15"}],"dose":"une dose de 1 ml"},"62521070":{"n":"VARILRIX, poudre et solvant pour solution injectable en seringue préremplie. Vaccin varicelleux (vivant)","f":"poudre et  solvant pour solution injectable","v":"sous-cutanée","c":"Commercialisée","p":[{"cip":"3400936277229","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml avec 2 aiguille(s)","t":"65%","h":36.64,"ttc":37.66,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans le cadre d¿une vaccination contre la varicelle, chez les personnes suivantes n¿ayant jamais développé de symptômes de la maladie par le passé : - Adulte à partir de 18 ans qui présentent une éruption dans les 3 jours suivant une exposition au virus - Etudiants qui entrent en première année des études médicales et paramédicales - Enfants "}],"dose":"une dose de 0,5 mL"},"69201849":{"n":"VARIVAX, poudre et solvant pour suspension injectable en seringue préremplie. Vaccin varicelleux (vivant)","f":"poudre et  solvant pour suspension injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400936876415","l":"1 flacon(s) en verre - 1 seringue(s) préremplie(s) en verre de 0,5 ml sans aiguille attachée avec 2 aiguilles séparées","t":"65%","h":36.64,"ttc":37.66,"i":"Ce médicament peut être pris en charge ou remboursé par l'Assurance Maladie dans le cadre d¿une vaccination contre la varicelle, chez les personnes suivantes n¿ayant jamais développé de symptômes de la maladie par le passé : - Adulte à partir de 18 ans qui présentent une éruption dans les 3 jours suivant une exposition au virus - Etudiants qui entrent en première année des études médicales et paramédicales - Enfants "}],"dose":"une dose de 0,5 mL de suspension reconstituée"},"69975093":{"n":"VAXCHORA, poudre effervescente et poudre pour suspension buvable. Vaccin anticholérique (vivant,recombiné,orale)","f":"poudre et  poudre effervescent(e) pour suspension buvable","v":"orale","c":"Commercialisée","p":[{"cip":"3400930264966","l":"1 sachet(s) papier polyéthylène basse densité (PEBD) aluminium - 1 sachet(s) papier aluminium polyéthylène basse densité (PEBD)","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose"},"69688620":{"n":"VAXELIS, suspension injectable en seringue préremplie. Vaccin diphtérique, tétanique, coquelucheux (acellulaire, multicomposé), de l'hépatite B (ADNr), poliomyélitique (inactivé) et conjugué de l'Haemophilus de type b (adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930079782","l":"1 seringue préremplie en verre  de 0,5 ml + 1 aiguille","t":"65%","h":32.05,"ttc":33.07,"i":""},{"cip":"3400930079799","l":"1 seringue préremplie en verre  de 0,5 ml + 2 aiguilles","t":"65%","h":32.05,"ttc":33.07,"i":""}],"dose":"une dose de 0,5 ml"},"69675854":{"n":"VAXIGRIP suspension injectable en seringue préremplie. Vaccin grippal trivalent (inactivé, à virion fragmenté)","f":"solution injectable","v":"intramusculaire;sous-cutanée","c":"Commercialisée","p":[{"cip":"3400930306000","l":"1 seringue préremplie avec aiguille en verre de 0,5 mL","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 mL"},"61402736":{"n":"VAXIGRIPTETRA, suspension injectable en seringue préremplie. Vaccin grippal quadrivalent (inactivé, à virion fragmenté)","f":"suspension injectable","v":"intramusculaire;sous-cutanée","c":"Non commercialisée","p":[{"cip":"3400930067727","l":"1 seringue(s) préremplie(s) en verre de 0,5 ml avec aiguille(s) attachée","t":"65%","h":11.75,"ttc":12.77,"i":""}],"dose":"une dose de 0,5 ml"},"64355843":{"n":"VAXNEUVANCE, suspension injectable en seringue préremplie.Vaccin pneumococcique polyosidique conjugué (15-valent, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930244371","l":"1 seringue préremplie en verre de 0,5 ml  + 1 aiguille séparée","t":"65%","h":48.82,"ttc":49.84,"i":""}],"dose":"une dose de 0,5 mL"},"67392551":{"n":"VIMKUNYA, suspension injectable en seringue préremplie. Vaccin contre le chikungunya (recombinant, adsorbé)","f":"suspension injectable","v":"intramusculaire","c":"Commercialisée","p":[{"cip":"3400930313398","l":"1 seringue préremplie en verre de 0,8 mL","t":"","h":null,"ttc":null,"i":""}],"dose":"une dose de 0,8 mL"}};
+var PSEL={};
+function addD(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x;}
+function vShort(c){return c.n.split(/\s*\.\s*(?=Vaccins?\b)/)[0].replace(/\s+/g," ").trim();}
+function vVoie(c){var v=(c.v||"").split(";");return v.length>1?"voie "+v[0]+" (ou "+v.slice(1).join(", ")+")":"voie "+(v[0]||"selon le RCP");}
+function vPres(c){
+ if(!c||!c.p.length)return null;
+ var a=c.p.filter(function(p){return p.ttc!==null;});if(!a.length)return c.p[0];
+ var one=a.filter(function(p){return /^1\s/.test(p.l);});
+ return (one.length?one:a).slice().sort(function(x,y){return x.ttc-y.ttc;})[0];
+}
+function vDose(c){var m=/(\d+(?:[,.]\d+)?)\s*(ml|mL|microgrammes|mg)/.exec(c.dose||"");return "1 dose"+(m?" ("+m[1]+" "+m[2].replace("ml","mL")+")":"");}
+function vRate(p){var m=p&&/(\d+)\s*%/.exec(p.t||"");return m?+m[1]:null;}
+/* familles de produits et schémas (intervalles du calendrier 2026) */
+function famOf(e,P){
+ var v=e.v,A=P.ageY,M=P.ageM,L=[];
+ function F(o,g,id,lab){L.push({o:o,g:g||null,done:id?P.n(id):0,lab:lab||""});}
+ if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v))F(["60645557","62966063","69688620"]);
+ else if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v))F(["66543281","69777706"]);
+ else if(/^dTcaP|^dTP|^Coqueluche \(dTcaP/.test(v))F(["62404793","67619892"],/primovaccination/.test(v)?[{m:2},{m:6}]:(/rattrapage/.test(v)?null:[]),/primovaccination/.test(v)?"dtp":null,/primovaccination/.test(v)?"jusqu'à 3 doses selon le statut":"");
+ else if(/^Haemophilus/.test(v))F(["61104024"]);
+ else if(/^Hépatite B/.test(v)){if(A>=16)F(["62279329","64646891"],[{m:1},{m:5}],"hepB");else F(["65782652","69352630","62279329"],A>=11?[{m:1},{m:5}]:null,"hepB");}
+ else if(/^Hépatite A/.test(v))F(A<16?["63777215","60152436"]:["62756524","60386414","62087670"],[{m:6}],"hepA");
+ else if(/^Méningocoques ACWY et B/.test(v)){F(M<24?["69241562","63064137"]:["69241562","63064137","68046787"],M>=24?[]:null,null,"ACWY");F(A>=10?["64493883","65802140"]:["64493883"],A>=11?[{m:1}]:null,"mnb","B");}
+ else if(/^Méningocoque ACWY|^Méningocoques ACWY/.test(v))F(M<12?["69241562"]:(M<24?["69241562","63064137"]:["69241562","63064137","68046787"]),(M>=24&&!/rattrapage/.test(v))?[]:null);
+ else if(/^Méningocoque B/.test(v))F(A>=10?["64493883","65802140"]:["64493883"],A>=11?[{m:1}]:null,"mnb");
+ else if(/^Papillomavirus/.test(v))F(["65017887"],A<=14?[{m:6}]:[{m:2},{m:4}],"hpv");
+ else if(/^Pneumocoque/.test(v))F(A>=18?["62189757","69077052","64355843"]:(M<24?["67786749","64355843"]:["67786749","64355843","60614280"]),A>=18?[]:null);
+ else if(/^Grippe/.test(v))F(A>=65?["62048742","64090291","62752472","63156183","69675854"]:["69675854","63156183","62752472"],[]);
+ else if(/^Covid/.test(v))F(A>=12?["63466367"]:(A>=5?["67364121"]:["64208590"]),[]);
+ else if(/^VRS, deuxième/.test(v))F(["65150617"],[]);
+ else if(/^Virus respiratoire syncytial \(VRS\), grossesse/.test(v))F(["60990140"],[]);
+ else if(/^VRS, immunisation/.test(v))F(["62438151","65150617"],[]);
+ else if(/^Virus respiratoire syncytial/.test(v))F(["60990140","64431629","64933425"],[]);
+ else if(/^Rougeole/.test(v)||/^ROR/.test(v))F(["64269668","61896473"],[{m:1}],"ror");
+ else if(/^Varicelle/.test(v))F(["69201849","62521070"],[{d:42}],"var");
+ else if(/^Zona/.test(v))F(["62887096"],[{m:2}],"zona");
+ else if(/^Tuberculose/.test(v))F(["61077869"],[]);
+ else if(/^Rotavirus/.test(v))F(["60886387","66396810"]);
+ else if(/^Fièvre jaune/.test(v))F(["62102962","68844917"],[]);
+ else if(/^Dengue/.test(v))F(["69091949"],[{m:3}]);
+ else if(/^Chikungunya \(Vimkunya/.test(v))F(["67392551"],[]);
+ else if(/^Variole B/.test(v))F(["60215623","x:JYNNEOS"],[{d:28}],"mpox");
+ else if(/^Leptospirose/.test(v))F(["64175998"],[{d:15}]);
+ else if(/^Rage/.test(v))F(["66800338","67718545"],[{d:7}]);
+ else return null;
+ return L;
+}
+function resolveRx(e,P){
+ var fs=famOf(e,P);if(!fs)return null;
+ return fs.map(function(f,i){
+  var key=e.v+"#"+i,sel=PSEL[key];if(!sel||f.o.indexOf(sel)<0)sel=f.o[0];
+  return {f:f,key:key,sel:sel,c:VDB[sel]||null};
+ });
+}
+function vBrand(c){return c.n.split(/,| poudre| suspension| solution| dispersion/)[0].trim();}
+function optLabel(id){var c=VDB[id];if(!c)return id.replace(/^x:/,"")+" (hors base fournie)";return vBrand(c)+(/Non/.test(c.c)?" (non commercialisé)":"");}
+function planDates(P,f){
+ if(!f.g)return null;
+ var g=f.g,idx=Math.min(f.done||0,g.length),cur=P.now,L=[{n:idx+1,date:cur}];
+ for(var i=idx;i<g.length;i++){cur=g[i].m?addM(cur,g[i].m):addD(cur,g[i].d);L.push({n:i+2,date:cur});}
+ return {tot:g.length+1,list:L};
+}
+function rxOf(e,P){
+ var ps=resolveRx(e,P);if(!ps)return null;
+ return ps.map(function(p){
+  var s=p.c?vShort(p.c):p.sel.replace(/^x:/,""),pd=planDates(P,p.f);
+  return s+(pd?" ("+pd.list.length+" dose"+(pd.list.length>1?"s":"")+" à prévoir)":"");
+ }).join(" + ");
+}
+function rxPart(e,P,p,i){
+ var c=p.c,pd=planDates(P,p.f),s=[],pr=vPres(c);
+ s.push(i+". "+(c?vShort(c):p.sel.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)"));
+ s.push("   Indication, "+e.v+(p.f.lab?" ("+p.f.lab+")":"")+".");
+ s.push("   Posologie, "+(c?vDose(c)+", "+vVoie(c):"selon le résumé des caractéristiques du produit")+".");
+ if(pd){
+  s.push("   "+pd.list.map(function(x,k){return (k===0?"Dose "+x.n+" le ":"Dose "+x.n+(k>0?" à partir du ":" le "))+fmt(x.date);}).join(". ")+".");
+  if(pd.list.length<pd.tot)s.push("   "+(p.f.done)+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
+ } else s.push("   Schéma et dates, voir la recommandation correspondante ci-dessus (dose et intervalles selon l'âge).");
+ if(e.warn&&e.warn.length)s.push("   Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
+ if(pr&&/multidose/i.test(pr.l))s.push("   Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
+ else if(pr){var q=pd?pd.list.length:1;s.push("   À délivrer, "+q+" x "+pr.l+(pr.cip?" (CIP "+pr.cip+")":"")+".");}
+ else if(c)s.push("   Présentation non référencée en pharmacie de ville dans la base fournie, circuit de dispensation à vérifier.");
+ if(c&&/Non/.test(c.c))s.push("   Produit déclaré non commercialisé dans la base du médicament, vérifier la disponibilité.");
+ return s.join("\n");
+}
+function buildRx(P,out){
+ var L=[],i=1,nm=document.getElementById("pname").value.trim();
+ L.push("Patient"+(nm?" "+nm:"")+", "+ageText(P)+(P.sexKnown?(P.F?", femme":", homme"):"")+", né"+(P.F?"e":"")+" le "+fmt(P.dob));
+ L.push("");
+ ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
+  if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
+  ps.forEach(function(p){L.push(rxPart(e,P,p,i));L.push("");i++;});
+ });});
+ if(i===1)L.push("Aucun vaccin sélectionné.");
+ return L.join("\n").replace(/\n+$/,"");
+}
+function prodTable(P,out){
+ var rows=[];
+ ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
+  if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
+  ps.forEach(function(p){
+   rows.push('<tr><td>'+esc(e.v)+(p.f.lab?' <small>'+esc(p.f.lab)+'</small>':'')+'</td><td><select class="psel" data-k="'+esc(p.key)+'">'+p.f.o.map(function(id){return '<option value="'+esc(id)+'"'+(id===p.sel?" selected":"")+'>'+esc(optLabel(id))+'</option>';}).join("")+'</select></td></tr>');
+  });
+ });});
+ if(!rows.length)return "";
+ return '<table class="cost prod"><thead><tr><th>Vaccin</th><th>Produit prescrit</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
+}
+function parseRate(p){return vRate(p);}
+function costOf(e,c,P,p){
+ var v=e.v,A=P.ageY,k=p.c,pr=vPres(k),rate=pr?vRate(pr):null,ttc=(pr&&pr.ttc!==null)?pr.ttc:null,cond=!!(pr&&pr.i);
+ if(/^Grippe/.test(v))rate=(A>=65||c==="reco")?100:0;
+ else if(/^Covid/.test(v))rate=100;
+ else if((/^Rougeole/.test(v)||/^ROR/.test(v))&&A<=17)rate=100;
+ return {n:k?vBrand(k):p.sel.replace(/^x:/,""),ttc:ttc,rate:rate,cond:cond};
+}
+function hshBlock(P,out){
+ if(!(P.has("hsh")||P.has("multi")||P.has("trans_multi")))return "";
+ var A=P.ageY,def=[["Variole B (Mpox)",/^Variole B/,1],["Papillomavirus (Gardasil 9)",/^Papillomavirus/,1],["Hépatite A",/^Hépatite A/,1],["Hépatite B",/^Hépatite B/,1],["Méningocoques",/^Méningocoque/,0],["Pneumocoque",/^Pneumocoque/,0]];
+ var lab={reco:"Recommandé",disc:"À discuter",ci:"Contre-indiqué",ok:"À jour ou sans indication"},rows=[];
+ def.forEach(function(d){
+  var f=null,c=null;
+  ["reco","disc","ci","ok"].forEach(function(k){if(f)return;out[k].forEach(function(e){if(!f&&d[1].test(e.v)){f=e;c=k;}});});
+  if(!f&&!d[2])return;
+  var st=f?lab[c]:(d[1].test("Papillomavirus")&&A>26?"Hors recommandation du calendrier au-delà de 26 ans révolus":"Aucune indication retenue à ce jour");
+  var tx=f?(f.t||""):"";if(tx.length>230)tx=tx.slice(0,227)+"...";
+  rows.push('<tr><td>'+esc(d[0])+'</td><td><span class="st st-'+(c||"none")+'">'+esc(st)+'</span></td><td>'+esc(tx)+'</td></tr>');
+ });
+ return '<h3 class="cat k-hsh"><b>Vaccins souvent proposés aux hommes ayant des relations sexuelles avec des hommes</b></h3><table class="cost"><thead><tr><th>Vaccin</th><th>Statut</th><th>Justification</th></tr></thead><tbody>'+rows.join("")+'</tbody></table><p class="note">Ce tableau résume les résultats ci-dessus. Les vaccins recommandés ou à discuter figurent dans les listes et dans l\'ordonnance. Hépatite A, sérologie préalable recommandée chez les HSH (chap. 2.9).</p>';
+}
+
+/* ---------- Coût et remboursement (estimation indicative) ---------- */
+var COV={t:"ro",mut:false,ald:false};
+var PRICE_SRC="Base de données publique des médicaments, fichiers CIS_bdpm, CIS_COMPO_bdpm et CIS_CIP_bdpm fournis le 27/11/2026";
+var HONO=1.02;
+function eur(x){return x.toFixed(2).replace(".",",")+" €";}
+var COVLAB={ro:"Assuré social (régime obligatoire)",css:"Complémentaire santé solidaire (C2S, ex-CSS)",ame:"Aide médicale de l'État (AME)",ue:"Assuré d'un État de l'Union européenne (CEAM)",none:"Sans couverture"};
+function resteOf(t,mut,ttc,rate){
+ if(rate===null)return null;
+ if(t==="ue"||t==="none"||rate===0)return ttc;
+ if(t==="css"||t==="ame")return 0;
+ var am=ttc*rate/100;var tm=ttc-am;
+ return mut?0:tm;
+}
+function costBlock(P,out){
+ var rows=[],tot=0,unk=0,sum=0,cond=false;
+ ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
+  if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
+  ps.forEach(function(p){
+   var k=costOf(e,c,P,p);
+   if(k.ttc===null){unk++;rows.push({v:e.v,n:k.n||"",ttc:null,rate:k.rate,rest:null});return;}
+   var ttc=k.ttc,rest=resteOf(COV.t,COV.mut,ttc,k.rate);
+   if(k.cond)cond=true;
+   tot+=ttc;sum+=rest;rows.push({v:e.v,n:k.n,ttc:ttc,rate:k.rate,rest:rest,cond:k.cond});
+  });
+ });});
+ var T=[],H="";
+ var rl=function(r){return r.rate===null?"tarif non intégré":(r.rate===0?"non remboursé":r.rate+" %");};
+ T.push("Estimation du coût, par dose, indicative");
+ T.push("Couverture : "+COVLAB[COV.t]+(COV.t==="ro"?(COV.mut?", avec mutuelle":", sans mutuelle"):"")+(COV.ald?", ALD ou grossesse à partir du 6e mois":""));
+ rows.forEach(function(r){
+  T.push("- "+r.v+" ("+(r.n||"produit non listé")+") : "+(r.ttc===null?"prix non intégré":"prix "+eur(r.ttc)+", ")+(r.ttc===null?", ":"")+"taux "+rl(r)+(r.rest===null?"":", reste à charge estimé "+eur(r.rest)));
+ });
+ if(rows.length&&!unk)T.push("Total estimé, reste à charge par dose de chaque vaccin : "+eur(sum)+" (prix total "+eur(tot)+")");
+ if(unk)T.push("Total partiel (produits chiffrés uniquement) : reste à charge "+eur(sum)+" pour un prix de "+eur(tot)+". "+unk+" produit"+(unk>1?"s":"")+" sans prix intégré.");
+ var N=[];
+ N.push("Le prix indiqué est celui d'une dose, honoraire de dispensation de 1,02 € inclus, pour le produit de référence cité. Les autres produits équivalents peuvent différer.");
+ if(COV.t==="ro")N.push(COV.mut?"Le ticket modérateur est supposé pris en charge par la mutuelle selon le contrat (non garanti, à vérifier, hors vaccin non remboursé).":"Sans mutuelle, le ticket modérateur reste à la charge du patient.");
+ if(COV.t==="css")N.push("La C2S prend en charge le ticket modérateur des vaccins remboursables. Elle ne couvre pas un vaccin non remboursé.");
+ if(COV.t==="ame")N.push("L'AME prend en charge les soins remboursables dans la limite des tarifs de l'Assurance Maladie. Elle ne couvre pas un vaccin non remboursé.");
+ if(COV.t==="ue")N.push("La CEAM couvre les soins devenus nécessaires pendant un séjour temporaire. Une vaccination programmée n'en relève généralement pas. Avance totale des frais, remboursement éventuel auprès de l'organisme d'origine selon le pays.");
+ if(COV.t==="none")N.push("Sans couverture, la totalité du prix est à régler. Orienter vers la PASS, la PUMa ou l'AME selon la situation.");
+ N.push("Injection : prise en charge à 70 % par l'Assurance Maladie si elle est faite par un médecin ou une sage-femme, à 60 % par un infirmier sur prescription, à 100 % en cas d'ALD ou de grossesse à partir du 6e mois"+(COV.ald?" (cas retenu ici)":"")+". Gratuite en PMI, en centre de vaccination public et en CeGIDD pour les vaccins du calendrier.");
+ if(cond)N.push("Pour certains produits (hépatite A, varicelle, zona, ROR après 17 ans, HPV et d'autres), la base du médicament limite le remboursement à des indications précises. Si l'indication n'est pas remplie, le vaccin n'est pas remboursé et le coût complet est à la charge du patient.");
+ N.push("Source des prix et des taux : "+PRICE_SRC+", et sante.fr. Les tarifs évoluent, vérifier auprès de la pharmacie.");
+ T.push("");N.forEach(function(n){T.push(n);});
+ var sel='<div class="covbar"><label>Couverture<select id="covT">'+Object.keys(COVLAB).map(function(k){return '<option value="'+k+'"'+(COV.t===k?" selected":"")+'>'+esc(COVLAB[k])+'</option>';}).join("")+'</select></label><label class="chk"><input type="checkbox" id="covM"'+(COV.mut?" checked":"")+(COV.t!=="ro"?" disabled":"")+'> Mutuelle</label><label class="chk"><input type="checkbox" id="covA"'+(COV.ald?" checked":"")+'> ALD ou grossesse (6e mois et plus)</label></div>';
+ H='<div class="costbox"><h4>Coût et remboursement</h4>'+sel;
+ if(!rows.length)H+='<p class="note">Aucun vaccin sélectionné.</p>';
+ else{
+  H+='<table class="cost"><thead><tr><th>Vaccin</th><th>Prix par dose</th><th>Taux</th><th>Reste à charge</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r.v)+'<small>'+esc(r.n||"produit non listé")+'</small></td><td>'+(r.ttc===null?"non intégré":eur(r.ttc))+'</td><td>'+esc(rl(r))+'</td><td>'+(r.rest===null?"à vérifier":eur(r.rest))+'</td></tr>';}).join("")+'</tbody></table>';
+  if(rows.length){H+='<p class="note"><b>Total estimé par dose : '+eur(sum)+'</b>'+(unk?" (partiel, "+unk+" sans prix intégré)":"")+'</p>';}
+ }
+ N.forEach(function(n){H+='<p class="note">'+esc(n)+'</p>';});
+ H+='</div>';
+ return {html:H,text:T.join("\n")};
+}
+
+/* ---------- Ordonnance ---------- */
+var PR={name:"",spec:"",rpps:"",struct:"",tel:"",city:"",logo:""};
+var PRF={name:"pr_name",spec:"pr_spec",rpps:"pr_rpps",struct:"pr_struct",tel:"pr_tel",city:"pr_city"};
+try{var svp=localStorage.getItem("vacc_prescripteur_v1");if(svp){var op=JSON.parse(svp);for(var pk in PR)if(typeof op[pk]==="string")PR[pk]=op[pk];}}catch(e){}
+function savePresc(){try{localStorage.setItem("vacc_prescripteur_v1",JSON.stringify(PR));return true;}catch(e){return false;}}
+function showLogo(){
+ var p=document.getElementById("pr_logo_prev"),ok=PR.logo&&/^data:image\//.test(PR.logo);
+ if(ok){p.src=PR.logo;p.style.display="block";}else{p.removeAttribute("src");p.style.display="none";}
+ document.getElementById("pr_logo_rm").style.display=ok?"":"none";
+}
+function loadPresc(){for(var k in PRF)document.getElementById(PRF[k]).value=PR[k];showLogo();}
+function prHeaderLines(){
+ var L=[];
+ if(PR.name)L.push(PR.name);if(PR.spec)L.push(PR.spec);if(PR.struct)L.push(PR.struct);
+ if(PR.rpps)L.push("RPPS "+PR.rpps);if(PR.tel)L.push("Tél. "+PR.tel);
+ return L;
+}
+function dateLine(P){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+fmt(P.now);}
+var SEL={};
+function isSel(e,c){var k=e.v;return SEL[k]===undefined?(c==="reco"||c==="extra"):SEL[k];}
+function rxBox(P,out){
+ var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
+ var head='<div class="rxhead"><div>'+(hasLogo?'<img src="'+PR.logo+'" alt="Logo">':'')+'</div><div class="rxpr">'+(L.length?L.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné</span>')+'</div></div><div class="rxdate">'+esc(dateLine(P))+'</div>';
+ var warn=(PR.rpps&&PR.rpps.length!==11)?'<p class="note warn">RPPS à vérifier, 11 chiffres attendus.</p>':"";
+ return '<div class="rxbox"><h3>Ordonnance</h3>'+head+warn+'<p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, le texte se met à jour. Il reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+'<textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button></div>'+costBlock(P,out).html+'</div>';
+}
+function printRx(){
+ if(!LAST)return;
+ var P=LAST.P,body=document.getElementById("rxText").value;
+ var hl=prHeaderLines().map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>");
+ var logo=(PR.logo&&/^data:image\//.test(PR.logo))?'<img src="'+PR.logo+'" alt="">':'';
+ var w=window.open("","_blank");if(!w)return;
+ w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ordonnance</title><style>@page{size:A4;margin:16mm}body{font:12pt/1.55 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:72px;max-width:220px;display:block}.pr{text-align:right;font-size:11pt}.date{text-align:right;margin:18px 0 6px}h1{font-size:14pt;text-align:center;margin:14px 0 18px;letter-spacing:.06em}pre{font:inherit;white-space:pre-wrap;margin:0}.c{font-size:10pt}h2{font-size:11.5pt;margin:20px 0 6px;border-top:1px solid #000;padding-top:10px}.sig{margin-top:50px;text-align:right;font-size:10.5pt}</style></head><body><div class="top"><div>'+logo+'</div><div class="pr">'+hl+'</div></div><div class="date">'+esc(dateLine(P))+'</div><h1>ORDONNANCE</h1><pre>'+esc(body)+'</pre><h2>Coût et remboursement</h2><pre class="c">'+esc(costBlock(P,LAST.out).text)+'</pre><div class="sig">Signature et cachet</div></body></html>');
+ w.document.close();setTimeout(function(){w.focus();w.print();},300);
+}
+function copyRx(btn){
+ if(!LAST)return;
+ var txt=prHeaderLines().concat(["",dateLine(LAST.P),""]).join("\n")+document.getElementById("rxText").value+"\n\n"+costBlock(LAST.P,LAST.out).text;
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt);
+ else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
+ btn.textContent="Texte copié";setTimeout(function(){btn.textContent="Copier le texte";},1800);
+}
+
+/* ---------- Affichage ---------- */
+var CAT=[["reco","Vaccinations recommandées pour ce patient"],["disc","À discuter ou à confirmer"],["ci","Contre-indiqué ou à ne pas réaliser"],["ok","À jour ou sans indication à ce jour"]];
+var PREV={};var NEXT={};var IDX=0;
+function itemHtml(e,cls,c,P){
+ var isNew=!PREV[c+"|"+e.v];NEXT[c+"|"+e.v]=1;cls=(cls||"")+(isNew?" new":"");
+ var r=(c==="reco"||c==="disc"||c==="extra")?rxOf(e,P):null;
+ var box=r?'<input type="checkbox" class="pick" data-k="'+esc(e.v)+'"'+(isSel(e,c)?" checked":"")+' title="Inclure dans l\'ordonnance">':"";
+ return '<div class="item k-'+c+' '+(cls||"")+'"'+(isNew?' style="animation-delay:'+Math.min(IDX++,14)*45+'ms"':"")+'><div class="v">'+box+'<span>'+esc(e.v)+'</span></div><div class="t">'+esc(e.t)+(r?'<div class="rx">Prescription type. '+esc(r)+'</div>':"")+'<div class="r">'+esc(e.r||"")+'</div></div></div>';}
+var LAST=null;
+function ageText(P){
+ if(P.ageM<24)return P.ageM+" mois";
+ return P.ageY+" ans";
+}
+function render(){
+ var res=document.getElementById("res");
+ var P=readForm();
+ if(!P){res.innerHTML='<p class="empty">Saisir la date de naissance pour afficher les vaccinations possibles.</p>';LAST=null;return;}
+ if(P.ageM<0){res.innerHTML='<p class="empty">La date de naissance est postérieure à la date de consultation.</p>';LAST=null;return;}
+ var out=evaluate(P);
+ out.extra=Object.keys(EXTRA).map(function(t){var w=warnExtra(t,P,out).w;return {v:t+" (ajouté)",t:(w.length?"Ajouté par le prescripteur, hors recommandation du calendrier. "+w.join(" "):"Ajouté par le prescripteur, dans le champ des recommandations du calendrier."),r:"",extra:true,warn:w};});
+ LAST={P:P,out:out};NEXT={};IDX=0;
+ var terrName=document.getElementById("terr").selectedOptions[0].textContent;
+ var h='<h2>Vaccinations possibles</h2><div class="pills"><span class="pill">'+ageText(P)+'</span>'+(P.sexKnown?'<span class="pill">'+(P.F?"Femme":"Homme")+'</span>':"")+'<span class="pill">Né'+(P.F?"e":"")+' le '+fmt(P.dob)+'</span><span class="pill">'+esc(terrName)+'</span><span class="pill">Consultation du '+fmt(P.now)+'</span><span class="pill">'+(P.proof?"Preuves vaccinales disponibles":"Statut vaccinal inconnu, aucune dose antérieure comptée")+'</span></div>';
+ if(out.alert)h+='<div class="alert">'+esc(out.alert)+'</div>';
+ CAT.forEach(function(c){
+  var list=out[c[0]];
+  if(c[0]==="ok")return;
+  if(c[0]==="ci")h+=extraPanel(P,out)+extrasItems(P,out)+hshBlock(P,out);
+  h+='<h3 class="cat k-'+c[0]+'"><b>'+c[1]+'</b><span>'+list.length+'</span></h3>';
+  if(!list.length)h+='<p class="empty">Aucune.</p>';
+  list.forEach(function(e){h+=itemHtml(e,c[0]==="ci"?"ci":"",c[0],P);});
+ });
+ if(out.ok.length){
+  h+='<details class="k-ok" style="margin-top:14px"><summary class="more2">À jour ou sans indication ('+out.ok.length+')</summary>';
+  out.ok.forEach(function(e){h+=itemHtml(e,"","ok",P);});
+  h+='</details>';
+ }
+h+=rxBox(P,out);
+ h+='<h3>Rappels de règles</h3><ul class="n">'+out.notes.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+ h+='<div class="btns"><button type="button" class="p" id="copy">Copier le résumé</button><button type="button" id="print">Imprimer</button></div>';
+ h+='<p class="foot">Usage réservé aux professionnels de santé. Outil d\'aide fondé uniquement sur le document Calendrier des vaccinations et recommandations vaccinales 2026 (juillet 2026). Il ne remplace pas le jugement clinique ni les résumés des caractéristiques des produits. Certaines situations (immunodépression, plaies, voyages, tensions d\'approvisionnement) sont traitées de façon partielle et renvoient aux chapitres du document.</p>';
+ res.innerHTML=h;PREV=NEXT;
+ var c1=document.getElementById("copy"),p1=document.getElementById("print");
+ if(c1)c1.onclick=copySummary;
+ [].forEach.call(res.querySelectorAll("input.pick"),function(b){b.onchange=function(){SEL[b.getAttribute("data-k")]=b.checked;var y=window.scrollY;render();window.scrollTo(0,y);};});
+ [].forEach.call(res.querySelectorAll("select.psel"),function(b){b.onchange=function(){PSEL[b.getAttribute("data-k")]=b.value;var y=window.scrollY;render();window.scrollTo(0,y);};});
+ var xa=document.getElementById("xAdd");
+ if(xa)xa.onclick=function(){
+  var t=document.getElementById("xSel").value;if(!t)return;
+  var r=warnExtra(t,P,out);
+  if(r.cat==="reco"||r.cat==="disc"){XQ=null;var y0=window.scrollY;render();window.scrollTo(0,y0);return;}
+  if(!r.w.length){EXTRA[t]=true;XQ=null;}else XQ={title:t,w:r.w};
+  var y=window.scrollY;render();window.scrollTo(0,y);
+ };
+ var xy=document.getElementById("xYes"),xn=document.getElementById("xNo");
+ if(xy)xy.onclick=function(){EXTRA[XQ.title]=true;XQ=null;var y=window.scrollY;render();window.scrollTo(0,y);};
+ if(xn)xn.onclick=function(){XQ=null;var y=window.scrollY;render();window.scrollTo(0,y);};
+ [].forEach.call(res.querySelectorAll("button.xrm"),function(b){b.onclick=function(){delete EXTRA[b.getAttribute("data-t")];var y=window.scrollY;render();window.scrollTo(0,y);};});
+ var ct=document.getElementById("covT"),cm=document.getElementById("covM"),ca=document.getElementById("covA");
+ if(ct)ct.onchange=function(){COV.t=ct.value;if(COV.t!=="ro")COV.mut=false;var y=window.scrollY;render();window.scrollTo(0,y);};
+ if(cm)cm.onchange=function(){COV.mut=cm.checked;var y=window.scrollY;render();window.scrollTo(0,y);};
+ if(ca)ca.onchange=function(){COV.ald=ca.checked;var y=window.scrollY;render();window.scrollTo(0,y);};
+ var sa_=document.getElementById("selAll"),sn_=document.getElementById("selNone");
+ function setAll(v){["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){if(rxOf(e,P))SEL[e.v]=v;});});var y=window.scrollY;render();window.scrollTo(0,y);}
+ if(sa_)sa_.onclick=function(){setAll(true);};if(sn_)sn_.onclick=function(){setAll(false);};
+ var rc=document.getElementById("rxCopy"),rp=document.getElementById("rxPrint"),rh=document.getElementById("rxHead");
+ if(rc)rc.onclick=function(){copyRx(rc);};
+ if(rp)rp.onclick=printRx;
+ if(rh)rh.onclick=function(){document.getElementById("prDet").open=true;showView("form");showStep("presc","back");};
+ if(p1)p1.onclick=function(){window.print();};
+}
+function copySummary(){
+ if(!LAST)return;
+ var P=LAST.P,o=LAST.out,L=[];
+ L.push("Patient de "+ageText(P)+(P.sexKnown?(P.F?", femme":", homme"):"")+", consultation du "+fmt(P.now)+".");
+ function blk(t,list){if(!list.length)return;L.push("");L.push(t);list.forEach(function(e){L.push("- "+e.v+". "+e.t.replace(/\s+/g," ")+" ("+e.r+")");});}
+ blk("Vaccinations recommandées",o.reco);
+ blk("À discuter ou à confirmer",o.disc);
+ blk("Contre-indiqué ou à ne pas réaliser",o.ci);
+ var txt=L.join("\n");
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){var b=document.getElementById("copy");if(b){b.textContent="Résumé copié";setTimeout(function(){b.textContent="Copier le résumé";},1800);}});}
+ else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
+}
+
+/* ---------- Événements ---------- */
+var HV={dtp:function(){return 1;},dtpLast:function(a){return a.Y>=6;},pertLast:function(a){return a.Y>=15;},hib:function(a){return a.M<72;},hepB:function(){return 1;},antiHBs:function(a){return a.Y>=16;},aghbs:function(a){return a.Y>=16;},hepA:function(){return 1;},pnc:function(a){return a.M<216;},pncHist:function(a){return a.Y>=18;},pncLast:function(a){return a.Y>=18;},acwy:function(a){return a.M>=6&&a.Y<=24;},acwy11:function(a){return a.Y>=11&&a.Y<=24;},mnb:function(a){return a.M>=3&&a.Y<=24;},ror:function(a){return a.M>=12;},ror_age:function(a){return a.M>=12;},hpv:function(a){return a.Y>=9&&a.Y<=26;},hpv_early:function(a){return a.Y>=15&&a.Y<=26;},varAtcd:function(a){return a.M>=12;},varSero:function(a){return a.M>=12;},"var":function(a){return a.M>=12;},zona:function(a){return a.Y>=18;},zonaAtcd:function(a){return a.Y>=18;},covidLast:function(a){return a.M>=6;},fluNow:function(a){return a.M>=6;},vrsDone:function(a){return a.Y>=65;},fj:function(a){return a.guy;},rota:function(a){return a.W<=34;},bcg:function(a){return a.Y<16;},mpox:function(a){return a.Y>=15;},antivar:function(a){return a.dobY<1980;}};
+var ORDER=["patient","inf","comorb","pro","expo","immuno","sit","hist","presc"];
+var NAVT={patient:"Patient",inf:"Nourrisson",comorb:"Maladies chroniques",pro:"Profession",expo:"Exposition",immuno:"Immunodépression",sit:"Contacts",hist:"Vaccins reçus",presc:"Ordonnance"};
+var CUR="patient",REACHED={patient:1},VIEW="form",HBAND=null,QEHELP=document.getElementById("qeOut").innerHTML;
+function sec(id){return document.getElementById("s_"+id);}
+function visibleSteps(){return ORDER.filter(function(id){return sec(id).style.display!=="none";});}
+(function(){
+ var h="";ORDER.forEach(function(id){h+='<button type="button" class="dot" id="d_'+id+'" data-s="'+id+'" title="'+NAVT[id]+'" aria-label="'+NAVT[id]+'"></button>';});
+ document.getElementById("steps").innerHTML=h;
+})();
+function syncProg(){
+ var vis=visibleSteps(),i=vis.indexOf(CUR);
+ ORDER.forEach(function(id){
+  var d=document.getElementById("d_"+id),v=vis.indexOf(id)>-1;
+  d.style.display=v?"":"none";d.classList.toggle("reached",!!REACHED[id]&&id!==CUR);d.classList.toggle("cur",id===CUR);
+ });
+ document.getElementById("progTxt").textContent="Étape "+(i+1)+" sur "+vis.length;
+}
+function showStep(id,dir){
+ CUR=id;REACHED[id]=1;
+ ORDER.forEach(function(k){sec(k).classList.remove("cur","back");});
+ var s=sec(id);s.open=true;void s.offsetWidth;
+ s.classList.add("cur");if(dir==="back")s.classList.add("back");
+ syncProg();
+ try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
+}
+function goNext(id){
+ if(id==="patient"){
+  var P=readForm();
+  if(!P||P.ageM<0){var er=document.getElementById("dobErr");er.textContent=!P?"Saisir la date de naissance pour continuer.":"La date de naissance est postérieure à la date de consultation.";document.getElementById("dobT").focus();return;}
+ }
+ var vis=visibleSteps(),i=vis.indexOf(id);
+ if(i<0||i>=vis.length-1){showResults();return;}
+ showStep(vis[i+1],"fwd");
+}
+function goPrev(id){
+ var vis=visibleSteps(),i=vis.indexOf(id);
+ if(i>0)showStep(vis[i-1],"back");
+}
+function showView(v){
+ if(VIEW===v)return;
+ var from=document.getElementById(VIEW==="form"?"viewForm":"viewRes"),to=document.getElementById(v==="form"?"viewForm":"viewRes");
+ VIEW=v;from.classList.add("leave");
+ setTimeout(function(){
+  from.classList.remove("on","leave");to.classList.add("on","enter");
+  try{window.scrollTo(0,0);}catch(e){}
+  setTimeout(function(){to.classList.remove("enter");},450);
+ },220);
+}
+function showResults(){
+ var P=readForm();
+ if(!P||P.ageM<0){showStep("patient","back");return;}
+ PREV={};render();showView("res");
+}
+function refresh(){syncUI();if(VIEW==="res")render();}
+function syncRow(tr){
+ var id=tr.getAttribute("data-id"),inp=document.getElementById(id);
+ if(!inp||inp.type!=="hidden")return;
+ var v=inp.value;if(parseFloat(v)>5)v="5";
+ [].forEach.call(tr.querySelectorAll(".seg"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===v);});
+}
+function setHist(id,v){
+ var el=document.getElementById(id);if(!el)return;
+ if(el.type==="checkbox")el.checked=!!v;else el.value=v;
+ var tr=el.closest(".hx");if(tr)syncRow(tr);
+}
+function setDate(id,isoV){
+ var el=document.getElementById(id);if(!el)return;
+ el.value=isoV||"";
+ var t=document.querySelector('.dtx[data-for="'+id+'"]');
+ if(t){t.value=isoV?fmt(parseD(isoV)):"";document.getElementById("h_"+id).textContent="";}
+}
+function resetHist(){
+ HIST.forEach(function(x){var el=document.getElementById(x[0]);if(!el)return;if(x[2]==="d")setDate(x[0],"");else setHist(x[0],"");});
+ [].forEach.call(document.querySelectorAll("#hist_wrap .hx"),syncRow);
+ document.getElementById("qe").value="";
+}
+function distribHist(band){
+ var core=document.getElementById("hist_core"),more=document.getElementById("hist_more"),ids=HCORE[band];
+ HIST.forEach(function(x){
+  var tr=document.querySelector('#hist_wrap .hx[data-id="'+x[0]+'"]'),el=document.getElementById(x[0]);
+  var filled=el&&(el.type==="checkbox"?el.checked:el.value!=="");
+  (ids.indexOf(x[0])>-1||filled?core:more).appendChild(tr);
+ });
+}
+/* date saisie librement : 0521, 05/2021, 5/21, 150521, 15/05/2021 (jour inconnu = 15 du mois) */
+function parseFree(s){
+ s=(s||"").trim();if(!s)return null;
+ var now=parseD(document.getElementById("today").value)||new Date(),d=15,m,y,p,dflt=false;
+ if(/\D/.test(s)){
+  p=s.split(/\D+/).filter(Boolean).map(Number);
+  if(p.length===2){m=p[0];y=p[1];dflt=true;}else if(p.length===3){d=p[0];m=p[1];y=p[2];}else return null;
+ } else if(s.length===4||s.length===6){m=+s.slice(0,2);y=+s.slice(2);dflt=true;}
+ else if(s.length===8){d=+s.slice(0,2);m=+s.slice(2,4);y=+s.slice(4);}
+ else return null;
+ if(y<100)y+=(y<=now.getFullYear()%100)?2000:1900;
+ if(y<1900||m<1||m>12||d<1||d>31)return null;
+ var dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;
+ if(dt>now){if(dflt&&y===now.getFullYear()&&m-1===now.getMonth())dt=new Date(now.getTime());else return null;}
+ return iso(dt);
+}
+/* ---------- Saisie rapide : noms de vaccins, vaccins commerciaux et abréviations ---------- */
+var QDEFS={
+ dtp:{lab:"dTP (sans coqueluche)",n:["dtp"],d:["dtpLast"]},
+ dtcap:{lab:"dTcaP ou DTCaP (avec coqueluche)",n:["dtp"],d:["dtpLast","pertLast"]},
+ penta:{lab:"pentavalent DTCaP-Hib",n:["dtp","hib"],d:["dtpLast","pertLast"]},
+ hexa:{lab:"hexavalent DTCaP-Hib-VHB",n:["dtp","hib","hepB"],d:["dtpLast","pertLast"]},
+ hib:{lab:"Haemophilus b",n:["hib"]},
+ hepb:{lab:"hépatite B",n:["hepB"]},
+ hepa:{lab:"hépatite A",n:["hepA"]},
+ twin:{lab:"hépatite A et B",n:["hepA","hepB"]},
+ pnc:{lab:"pneumocoque conjugué",n:["pnc"]},
+ pc13:{lab:"VPC13 ou VPC15",p:"c13",n:["pnc"]},
+ pp23:{lab:"VPP23",p:"p23",d:["pncLast"]},
+ pc2021:{lab:"VPC20 ou VPC21",p:"c2021"},
+ acwy:{lab:"méningocoque ACWY",n:["acwy"]},
+ mnb:{lab:"méningocoque B",n:["mnb"]},
+ ror:{lab:"ROR",n:["ror"]},
+ hpv:{lab:"HPV",n:["hpv"]},
+ "var":{lab:"varicelle",n:["var"]},
+ zona:{lab:"zona (Shingrix)",n:["zona"]},
+ fj:{lab:"fièvre jaune",n:["fj"]},
+ rota:{lab:"rotavirus",n:["rota"]},
+ mpox:{lab:"variole B (Mpox)",n:["mpox"]},
+ covid:{lab:"Covid-19, dernière dose",d:["covidLast"],only:1},
+ coq:{lab:"coqueluche, dernière dose",d:["pertLast"],only:1},
+ bcg:{lab:"BCG",f:"bcg"},grippe:{lab:"grippe de la saison",f:"fluNow"},vrs:{lab:"VRS adulte",f:"vrsDone"},antivar:{lab:"vaccination antivariolique",f:"antivar"}
+};
+var QAL={
+ dtp:"dtp",dtpolio:"dtp",revaxis:"dtp",tdp:"dtp",
+ dtcap:"dtcap",dtcapolio:"dtcap",dtca:"dtcap",dtpca:"dtcap",dtpcoq:"dtcap",dtcoq:"dtcap",dtap:"dtcap",tcap:"dtcap",tetravac:"dtcap",tetraxim:"dtcap",infanrixtetra:"dtcap",boostrix:"dtcap",boostrixtetra:"dtcap",repevax:"dtcap",
+ penta:"penta",pentavalent:"penta",pentavac:"penta",infanrixquinta:"penta",quinta:"penta",
+ hexa:"hexa",hexavalent:"hexa",hexyon:"hexa",infanrixhexa:"hexa",vaxelis:"hexa",
+ hib:"hib",haemophilus:"hib",acthib:"hib",
+ hepb:"hepb",vhb:"hepb",hbv:"hepb",engerix:"hepb",genhevac:"hepb",hbvaxpro:"hepb",
+ hepa:"hepa",vha:"hepa",havrix:"hepa",avaxim:"hepa",vaqta:"hepa",twinrix:"twin",
+ pnc:"pnc",pneumo:"pnc",pneumocoque:"pnc",vaxneuvance:"pnc",prevenar:"pnc",
+ vpc13:"pc13",prevenar13:"pc13",vpc15:"pc13",vpp23:"pp23",vpp:"pp23",pneumovax:"pp23",
+ vpc20:"pc2021",vpc21:"pc2021",prevenar20:"pc2021",capvaxive:"pc2021",
+ acwy:"acwy",menacwy:"acwy",nimenrix:"acwy",menquadfi:"acwy",menveo:"acwy",
+ mnb:"mnb",menb:"mnb",bexsero:"mnb",trumenba:"mnb",
+ ror:"ror",mmr:"ror",priorix:"ror",mmrvaxpro:"ror",rougeole:"ror",
+ hpv:"hpv",gardasil:"hpv",gardasil9:"hpv",papillomavirus:"hpv",cervarix:"hpv",
+ "var":"var",varicelle:"var",varivax:"var",varilrix:"var",
+ zona:"zona",shingrix:"zona",fj:"fj",stamaril:"fj",amaril:"fj",
+ rota:"rota",rotavirus:"rota",rotarix:"rota",rotateq:"rota",
+ mpox:"mpox",imvanex:"mpox",jynneos:"mpox",
+ covid:"covid",comirnaty:"covid",spikevax:"covid",nuvaxovid:"covid",
+ coq:"coq",coqueluche:"coq",
+ bcg:"bcg",grippe:"grippe",flu:"grippe",influenza:"grippe",vaxigrip:"grippe",influvac:"grippe",efluelda:"grippe",fluad:"grippe",
+ vrs:"vrs",abrysvo:"vrs",arexvy:"vrs",mresvia:"vrs",antivar:"antivar"
+};
+var QALK=Object.keys(QAL).sort(function(a,b){return b.length-a.length;});
+function normQ(s){
+ s=s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+ [[/hepatite\s*b\b/g,"hepb"],[/hepatite\s*a\b/g,"hepa"],[/hep\s+b\b/g,"hepb"],[/hep\s+a\b/g,"hepa"],[/fievre\s*jaune/g,"fj"],[/dt\s*polio/g,"dtpolio"],
+  [/d\s*t\s*c\s*a\s*p\b/g,"dtcap"],[/infanrix\s*(hexa|quinta|tetra)/g,"infanrix$1"],[/boostrix\s*tetra/g,"boostrixtetra"],[/act[\s-]*hib/g,"acthib"],
+  [/(vpc|vpp|prevenar|gardasil)\s+(\d+)\b(?!\s*(?:doses?|inj))/g,"$1$2"],[/men\s*(b|acwy)\b/g,"men$1"],[/covid[\s-]*19/g,"covid"]
+ ].forEach(function(r){s=s.replace(r[0],r[1]);});
+ return s.replace(/([a-z])[-_']+(?=[a-z])/g,"$1");
+}
+function matchAlias(tok){
+ for(var i=0;i<QALK.length;i++){
+  var a=QALK[i];
+  if(tok.indexOf(a)===0&&/^[x:=]*\d{0,8}(?:@[\d\/.\-]+)?$/.test(tok.slice(a.length)))return a;
+ }
+ return null;
+}
+function parseQE(txt){
+ var toks=normQ(txt).split(/[\s,;]+/).filter(Boolean),E=[],ko=[],cur=null;
+ toks.forEach(function(t){
+  var a=matchAlias(t);
+  if(a){
+   cur={key:QAL[a],count:null,date:null,raw:t};E.push(cur);
+   var m=/^[x:=]*(\d*)(?:@([\d\/.\-]+))?$/.exec(t.slice(a.length));
+   if(m[1]){if(m[1].length<=2)cur.count=+m[1];else cur.date=m[1];}
+   if(m[2])cur.date=m[2];
+   return;
+  }
+  if(cur&&/^(dose|doses|inj|injection|injections|de|le|en|dernier|derniere|date|x)$/.test(t))return;
+  if(cur&&/^x?\d{1,2}$/.test(t)&&cur.count===null){cur.count=+t.replace("x","");return;}
+  if(cur&&cur.date===null&&(/^@[\d\/.\-]+$/.test(t)||/^\d{1,2}[\/.\-]\d{2,4}([\/.\-]\d{2,4})?$/.test(t)||/^\d{4}$|^\d{6,8}$/.test(t))){cur.date=t.replace("@","");return;}
+  ko.push(t);cur=null;
+ });
+ return {E:E,ko:ko};
+}
+function applyQE(txt){
+ var r=parseQE(txt),ok=[],ko=r.ko.slice(),ageY=null,dobV=parseD(document.getElementById("dob").value),nowV=parseD(document.getElementById("today").value)||new Date();
+ if(dobV)ageY=Math.floor(monthsBetween(dobV,nowV)/12);
+ var pn={c13:false,p23:false,c2021:false};
+ r.E.forEach(function(e){
+  var def=QDEFS[e.key],bits=[],iv=null;
+  if(e.date!==null){iv=parseFree(e.date);if(!iv){ko.push(e.raw+" (date invalide, indiquer mois et année)");return;}}
+  if(def.f){setHist(def.f,"oui");ok.push(def.lab);return;}
+  if(def.only&&!iv){ko.push(e.raw+" (date manquante)");return;}
+  if(def.p){
+   if(ageY!==null&&ageY<18){
+    if(def.n&&e.count!==null){setHist(def.n[0],e.count===0?"":String(e.count));bits.push(e.count+" dose"+(e.count>1?"s":""));}
+    else{ko.push(e.raw+" (nombre de doses requis chez l'enfant)");return;}
+   } else {pn[def.p]=true;bits.push("antécédent adulte");}
+  } else if(def.n){
+   if(e.count===null&&!iv){ko.push(e.raw+" (nombre de doses manquant)");return;}
+   if(e.count!==null){def.n.forEach(function(id){setHist(id,e.count===0?"":String(e.count));});bits.push(e.count+" dose"+(e.count>1?"s":""));}
+  }
+  if(iv&&def.d){def.d.forEach(function(id){setDate(id,iv);});bits.push((def.only?"":"dernière dose ")+fmt(parseD(iv)));}
+  ok.push(def.lab+(bits.length?" : "+bits.join(", "):""));
+ });
+ if(pn.c2021)setHist("pncHist","vpc2021");
+ else if(pn.c13&&pn.p23)setHist("pncHist","vpc13vpp23");
+ else if(pn.c13)setHist("pncHist","vpc13");
+ else if(pn.p23)setHist("pncHist","vpp23");
+ var o=document.getElementById("qeOut");
+ o.className="note"+(ko.length?" warn":"");
+ o.textContent=(ok.length?"Compris. "+ok.join(". ")+". ":"")+(ko.length?"Non reconnu : "+ko.join(", ")+".":"");
+ if(!ok.length&&!ko.length)o.innerHTML=QEHELP;
+ distribHist(HBAND||"adu");
+}
+function syncUI(){
+ var g=function(i){return document.getElementById(i);};
+ var sx=document.querySelector("input[name=sex]:checked"),F=!!sx&&sx.value==="F";
+ var dob=parseD(g("dob").value),now=parseD(g("today").value)||new Date();
+ var known=!!dob&&dob<=now;
+ var M=known?monthsBetween(dob,now):0,Y=Math.floor(M/12),W=known?Math.floor((now-dob)/(7*864e5)):0;
+ var terr=g("terr").value,guy=terr==="guy"||!!document.querySelector('input.flag[value=sejour_guyane]:checked');
+ var a={M:M,Y:Y,W:W,guy:guy,dobY:known?dob.getFullYear():2000};
+ var band=!known?"adu":(Y<18?"ped":(Y>=65?"sen":"adu"));
+ GROUPS.forEach(function(gr){if(gr.common&&gr.band!==band)renderGroup(gr,band);});
+ if(HBAND!==band){distribHist(band);HBAND=band;}
+ g("pregBox").style.display=(F&&(!known||(Y>=12&&Y<=55)))?"block":"none";
+ g("saBox").style.display=g("enceinte").checked?"block":"none";
+ var showPro=!known||Y>=15,showInf=known&&M<24;
+ sec("pro").style.display=showPro?"":"none";
+ sec("inf").style.display=showInf?"":"none";
+ var proof=document.querySelector("input[name=proof]:checked").value==="yes";
+ [].forEach.call(document.querySelectorAll("#hist_wrap .hx"),function(tr){
+  var id=tr.getAttribute("data-id"),indep=tr.getAttribute("data-indep");
+  var rel=!known||(HV[id]?HV[id](a):true),off=!proof&&!indep;
+  tr.className="hx"+(!rel?" gone":(off?" off":""));
+  [].forEach.call(tr.querySelectorAll("input,select,button"),function(e){e.disabled=off;});
+ });
+ var ra=document.querySelector('#hist_wrap .hx[data-id="ror_age"]'),rr=document.querySelector('#hist_wrap .hx[data-id="ror"]');
+ if(ra&&rr){if(rr.nextSibling!==ra)rr.parentNode.insertBefore(ra,rr.nextSibling);
+  var nr=+(g("ror").value||0);if(nr<2){g("ror_age").value="";ra.className="hx gone";}}
+ g("qe").disabled=!proof;g("ocrBtn").disabled=!proof;g("aiBtn").disabled=!proof;
+ var nMore=document.querySelectorAll("#hist_more .hx:not(.gone)").length;
+ g("hist_more_d").style.display=nMore?"":"none";
+ g("hist_more_s").textContent="Autres vaccins et antécédents ("+nMore+")";
+ g("histNote").textContent=proof?"Ce qui n'est pas renseigné compte pour zéro dose. Seules les lignes utiles à cet âge sont affichées.":"Statut inconnu ou sans preuve. Les doses sont ignorées, seuls les antécédents cliniques, sérologies et dates d'infection sont pris en compte.";
+ GROUPS.forEach(function(gr){
+  var s=sec(gr.id),c=s.querySelectorAll("input.flag:checked").length,nb=s.querySelector(".nonebtn");
+  if(nb)nb.classList.toggle("on",!c);
+ });
+ if(sec(CUR).style.display==="none"){var v=visibleSteps();CUR=v[0];showStep(CUR,"fwd");}
+ syncProg();
+}
+/* clics : suivant, retour, rien, doses, étapes déjà vues */
+document.addEventListener("click",function(e){
+ var t=e.target.closest?e.target.closest("button"):null;if(!t)return;
+ var nx=t.getAttribute("data-next");
+ if(nx){goNext(nx);return;}
+ var pv=t.getAttribute("data-prev");
+ if(pv){goPrev(pv);return;}
+ var ds=t.getAttribute("data-s");
+ if(ds&&t.classList.contains("dot")){
+  if(REACHED[ds]&&ds!==CUR){var vis=visibleSteps();showStep(ds,vis.indexOf(ds)<vis.indexOf(CUR)?"back":"fwd");}
+  return;
+ }
+ var ng=t.getAttribute("data-g");
+ if(ng){
+  [].forEach.call(sec(ng).querySelectorAll("input.flag:checked"),function(c){c.checked=false;});
+  refresh();goNext(ng);return;
+ }
+ if(t.classList.contains("seg")&&t.getAttribute("data-id")){
+  var id=t.getAttribute("data-id"),el=document.getElementById(id);
+  el.value=t.getAttribute("data-v");syncRow(el.closest(".hx"));
+  el.dispatchEvent(new Event("change",{bubbles:true}));
+ }
+});
+document.getElementById("hist_wrap").addEventListener("input",function(e){
+ var t=e.target;if(!t.classList||!t.classList.contains("dtx"))return;
+ var id=t.getAttribute("data-for"),v=parseFree(t.value);
+ document.getElementById(id).value=v||"";
+ document.getElementById("h_"+id).textContent=t.value.trim()===""?"":(v?"→ "+fmt(parseD(v)):"mois et année requis");
+});
+document.getElementById("qe").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){e.preventDefault();applyQE(this.value);refresh();}
+});
+document.getElementById("qe").addEventListener("change",function(){applyQE(this.value);refresh();});
+/* en-tête du prescripteur */
+var f=document.getElementById("f");
+f.addEventListener("input",function(e){
+ for(var k in PRF){
+  if(e.target.id===PRF[k]){
+   var v=e.target.value;
+   if(k==="rpps"){v=v.replace(/\D/g,"");if(v!==e.target.value)e.target.value=v;}
+   PR[k]=v.trim();savePresc();
+  }
+ }
+});
+document.getElementById("pr_logo").addEventListener("change",function(){
+ var fl=this.files&&this.files[0];if(!fl)return;
+ var rd=new FileReader();
+ rd.onload=function(){
+  var im=new Image();
+  im.onload=function(){
+   var s=Math.min(1,360/im.width,140/im.height),c=document.createElement("canvas");
+   c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+   PR.logo=c.toDataURL("image/png");savePresc();showLogo();
+  };
+  im.src=rd.result;
+ };
+ rd.readAsDataURL(fl);
+});
+document.getElementById("pr_logo_rm").onclick=function(){PR.logo="";savePresc();document.getElementById("pr_logo").value="";showLogo();};
+document.getElementById("pr_clear").onclick=function(){PR={name:"",spec:"",rpps:"",struct:"",tel:"",city:"",logo:""};try{localStorage.removeItem("vacc_prescripteur_v1");}catch(e){}document.getElementById("pr_logo").value="";loadPresc();syncUI();};
+/* ---------- Lecture d'une photo (OCR dans le navigateur) ---------- */
+var OCR_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+function ocrAlias(key){var b=null;for(var a in QAL)if(QAL[a]===key&&(b===null||a.length<b.length))b=a;return b;}
+function ocrDates(line){
+ var out=[],re=/(?<!\d)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/g,m,rest=line;
+ while((m=re.exec(line))!==null)out.push(m[1]+"/"+m[2]+"/"+m[3]);
+ if(!out.length){var re2=/(?<!\d)(\d{1,2})[\/.\-](\d{4})(?!\d)/g;while((m=re2.exec(line))!==null)out.push(m[1]+"/"+m[2]);}
+ return out;
+}
+function parseOCR(text){
+ var rows=[],now=parseD(document.getElementById("today").value)||new Date();
+ String(text||"").split(/\r?\n/).forEach(function(line){
+  line=line.trim();if(line.length<3)return;
+  var cert=null,cm=/\[(sure|incertaine|illisible)\]/.exec(line);if(cm){cert=cm[1];line=line.replace(cm[0],"").trim();}
+  var key=null,toks=normQ(line).split(/[^a-z0-9]+/).filter(Boolean);
+  for(var i=0;i<toks.length&&!key;i++){var a=matchAlias(toks[i]);if(a)key=QAL[a];}
+  var ds=ocrDates(line);
+  if(!key&&!ds.length)return;
+  if(!ds.length){rows.push({key:key,d:"",line:line,cert:cert});return;}
+  ds.forEach(function(d){
+   var iso=parseFree(d),dt=iso?parseD(iso):null;
+   if(!dt||dt>now||dt.getFullYear()<1900)d="";
+   rows.push({key:key||"",d:d,line:line,cert:cert});
+  });
+ });
+ return rows;
+}
+function ocrTable(rows){
+ var h='<table class="cost"><thead><tr><th></th><th>Vaccin</th><th>Date</th><th>Ligne lue</th></tr></thead><tbody>';
+ var opts='<option value="">À attribuer</option>'+Object.keys(QDEFS).map(function(k){return '<option value="'+k+'">'+esc(QDEFS[k].lab)+'</option>';}).join("");
+ rows.forEach(function(r,i){
+  h+='<tr data-i="'+i+'"><td><input type="checkbox" class="oc"'+(r.key&&(r.d||QDEFS[r.key].f)&&(!r.cert||r.cert==="sure")?" checked":"")+'></td><td><select class="ok">'+opts.replace('value="'+r.key+'"','value="'+r.key+'" selected')+'</select></td><td><input type="text" class="od" value="'+esc(r.d)+'" placeholder="jj/mm/aaaa" size="10"></td><td><small>'+esc(r.line)+'</small></td></tr>';
+ });
+ return h+'</tbody></table><div class="btns"><button type="button" class="p" id="ocrApply">Appliquer les lignes cochées</button></div>';
+}
+function ocrApply(){
+ var g={},tr=document.querySelectorAll("#ocrTbl tbody tr"),bad=[];
+ [].forEach.call(tr,function(t){
+  if(!t.querySelector(".oc").checked)return;
+  var k=t.querySelector(".ok").value,d=t.querySelector(".od").value.trim();
+  if(!k){bad.push("ligne sans vaccin attribué");return;}
+  var iso=d?parseFree(d):null;
+  if(d&&!iso){bad.push(QDEFS[k].lab+" (date invalide : "+d+")");return;}
+  (g[k]=g[k]||[]).push(iso);
+ });
+ var parts=[];
+ Object.keys(g).forEach(function(k){
+  var def=QDEFS[k],a=ocrAlias(k),ds=g[k].filter(Boolean).sort(),last=ds.length?ds[ds.length-1]:null,s=a;
+  if(!def.f&&!def.only)s+=g[k].length;
+  if(last&&!def.f){var p=last.split("-");s+="@"+p[2]+p[1]+p[0];}
+  parts.push(s);
+ });
+ if(parts.length){var q=document.getElementById("qe");q.value=parts.join(" ");applyQE(q.value);}
+ var st=document.getElementById("ocrSt");
+ st.className="note"+(bad.length?" warn":"");
+ st.textContent=(parts.length?"Appliqué : "+parts.length+" vaccin"+(parts.length>1?"s":"")+" (le nombre de doses est le nombre de lignes cochées). Vérifier l'historique ci-dessous. ":"Rien d'appliqué. ")+(bad.length?"Non pris en compte : "+bad.join(", ")+".":"");
+ syncUI();
+}
+function ocrLoad(cb,err){
+ if(window.Tesseract)return cb();
+ var s=document.createElement("script");s.src=OCR_URL;s.onload=cb;s.onerror=err;document.head.appendChild(s);
+}
+function ocrPrep(file,cb,err){
+ var img=new Image(),u=URL.createObjectURL(file);
+ img.onload=function(){
+  var k=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  var x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);
+  var id=x.getImageData(0,0,c.width,c.height),dd=id.data,mn=255,mx=0,i,v;
+  for(i=0;i<dd.length;i+=4){v=.299*dd[i]+.587*dd[i+1]+.114*dd[i+2];dd[i]=v;if(v<mn)mn=v;if(v>mx)mx=v;}
+  var r=Math.max(1,mx-mn);
+  for(i=0;i<dd.length;i+=4){v=(dd[i]-mn)*255/r;dd[i]=dd[i+1]=dd[i+2]=v;}
+  x.putImageData(id,0,0);URL.revokeObjectURL(u);cb(c);
+ };
+ img.onerror=function(){URL.revokeObjectURL(u);err();};img.src=u;
+}
+function ocrShow(text){
+ document.getElementById("ocrWork").style.display="block";
+ document.getElementById("ocrTxt").value=text;
+ ocrAnalyse();
+}
+function ocrAnalyse(){
+ var rows=parseOCR(document.getElementById("ocrTxt").value),t=document.getElementById("ocrTbl");
+ t.innerHTML=rows.length?ocrTable(rows):'<p class="note warn">Aucun vaccin ni date reconnus dans ce texte. Corriger le texte ci-dessus ou utiliser la saisie rapide.</p>';
+ var b=document.getElementById("ocrApply");if(b)b.onclick=ocrApply;
+}
+(function(){
+ var btn=document.getElementById("ocrBtn"),fi=document.getElementById("ocrFile"),st=document.getElementById("ocrSt");
+ btn.onclick=function(){fi.click();};
+ document.getElementById("ocrParse").onclick=ocrAnalyse;
+ fi.onchange=function(){
+  var file=fi.files&&fi.files[0];if(!file)return;
+  st.className="note";st.textContent="Préparation de l'image…";
+  var fail=function(m){st.className="note warn";st.textContent=m+" Saisir le texte à la main dans la zone ci-dessous ou utiliser la saisie rapide.";document.getElementById("ocrWork").style.display="block";};
+  ocrPrep(file,function(cv){
+   st.textContent="Chargement du moteur de lecture (première utilisation, connexion internet requise)…";
+   ocrLoad(function(){
+    window.Tesseract.recognize(cv,"fra",{logger:function(m){if(m&&m.status)st.textContent="Lecture : "+m.status+(m.progress?" "+Math.round(m.progress*100)+" %":"");}}).then(function(r){
+     st.textContent="Lecture terminée. Vérifier le texte et le tableau avant d'appliquer.";ocrShow(r.data.text||"");fi.value="";
+    }).catch(function(){fail("La lecture a échoué.");});
+   },function(){fail("Le moteur de lecture n'a pas pu être téléchargé (hors ligne ou accès bloqué).");});
+  },function(){fail("Image illisible.");});
+ };
+})();
+
+/* ---------- Lecture par IA vision (option cloud, clé d'API de l'utilisateur) ---------- */
+var AI_MODEL="claude-sonnet-5-5";
+var AI_PROMPT="Tu lis la photo d'une page de carnet de vaccination (elle peut être tournée, avec écriture manuscrite, étiquettes autocollantes et tampons). Relève chaque vaccination visible. Pour chaque entrée donne le nom du vaccin tel qu'il est écrit ou imprimé sur l'étiquette, la date sous la forme jj/mm/aaaa (partielle si seule une partie est lisible), le numéro de lot s'il est lisible, et la certitude de lecture, sure, incertaine ou illisible. N'invente rien. Si une date n'est pas lisible, laisse-la vide. Ignore les noms de personnes et les adresses. Réponds uniquement par un JSON de la forme {\"entrees\":[{\"vaccin\":\"\",\"date\":\"\",\"lot\":\"\",\"certitude\":\"\"}],\"remarques\":\"\"}.";
+function aiKey(){var k="";try{k=sessionStorage.getItem("vacc_ai_key")||localStorage.getItem("vacc_ai_key")||"";}catch(e){}return k;}
+function aiPrep(file,cb,err){
+ var img=new Image(),u=URL.createObjectURL(file);
+ img.onload=function(){
+  var k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  cb(c.toDataURL("image/jpeg",0.85).split(",")[1]);
+ };
+ img.onerror=function(){URL.revokeObjectURL(u);err();};img.src=u;
+}
+function aiToText(j){
+ var L=[];
+ (j.entrees||[]).forEach(function(x){
+  var v=String(x.vaccin||"").trim(),d=String(x.date||"").trim(),lot=String(x.lot||"").trim(),c=/sure|incertaine|illisible/.test(x.certitude||"")?x.certitude:"incertaine";
+  if(!v&&!d)return;
+  L.push((v||"vaccin non lu")+" "+d+(lot?" (lot "+lot+")":"")+" ["+c+"]");
+ });
+ return L.join("\n");
+}
+function aiParse(t){
+ t=t||"";var a=t.indexOf("{"),b=t.lastIndexOf("}");
+ if(a<0||b<a)throw new Error("réponse non exploitable");
+ return JSON.parse(t.slice(a,b+1));
+}
+function aiCall(b64,key){
+ return fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+  body:JSON.stringify({model:AI_MODEL,max_tokens:2000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}},{type:"text",text:AI_PROMPT}]}]})
+ }).then(function(r){
+  if(r.status===401||r.status===403)throw new Error("clé refusée");
+  if(!r.ok)throw new Error("erreur "+r.status);
+  return r.json();
+ }).then(function(d){return aiParse(d.content&&d.content[0]&&d.content[0].text);});
+}
+function aiCallLocal(prov,url,model,b64){
+ url=url.replace(/\/+$/,"");
+ if(prov==="local")return fetch(url+"/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model:model,stream:false,format:"json",options:{temperature:0},messages:[{role:"user",content:AI_PROMPT,images:[b64]}]})}).then(function(r){
+  if(!r.ok)throw new Error("erreur "+r.status+", modèle absent ou accès refusé");return r.json();
+ }).then(function(d){return aiParse(d.message&&d.message.content);});
+ return fetch(url+"/v1/chat/completions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model:model,temperature:0,messages:[{role:"user",content:[{type:"text",text:AI_PROMPT},{type:"image_url",image_url:{url:"data:image/jpeg;base64,"+b64}}]}]})}).then(function(r){
+  if(!r.ok)throw new Error("erreur "+r.status);return r.json();
+ }).then(function(d){return aiParse(d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content);});
+}
+(function(){
+ var btn=document.getElementById("aiBtn"),fi=document.getElementById("aiFile"),st=document.getElementById("ocrSt"),ky=document.getElementById("aiKey"),cs=document.getElementById("aiOk"),mm=document.getElementById("aiMem"),pv=document.getElementById("aiProv"),ur=document.getElementById("aiUrl"),md=document.getElementById("aiModel");
+ ky.value=aiKey();
+ try{var sp=localStorage.getItem("vacc_ai_prov");if(sp)pv.value=sp;var su=localStorage.getItem("vacc_ai_url");if(su)ur.value=su;var sm=localStorage.getItem("vacc_ai_model");if(sm)md.value=sm;}catch(e){}
+ function sync(){var c=pv.value==="cloud";document.getElementById("aiCloudBox").style.display=c?"":"none";document.getElementById("aiLocalBox").style.display=c?"none":"";if(!c&&!pv.dataset.u){pv.dataset.u=1;}}
+ pv.onchange=function(){
+  if(pv.value==="lmstudio"&&/11434/.test(ur.value))ur.value="http://localhost:1234";
+  if(pv.value==="local"&&/1234/.test(ur.value))ur.value="http://localhost:11434";
+  try{localStorage.setItem("vacc_ai_prov",pv.value);}catch(e){}sync();
+ };
+ sync();
+ btn.onclick=function(){
+  if(pv.value==="cloud"){
+   if(!cs.checked){st.className="note warn";st.textContent="Cocher d'abord la confirmation d'envoi de l'image, ou choisir une IA locale.";return;}
+   if(!ky.value.trim()){st.className="note warn";st.textContent="Saisir la clé d'API.";ky.focus();return;}
+  } else if(!ur.value.trim()||!md.value.trim()){st.className="note warn";st.textContent="Renseigner l'adresse du serveur local et le nom du modèle.";return;}
+  fi.click();
+ };
+ fi.onchange=function(){
+  var file=fi.files&&fi.files[0];if(!file)return;
+  var key=ky.value.trim(),cloud=pv.value==="cloud";
+  try{
+   if(cloud){sessionStorage.setItem("vacc_ai_key",key);if(mm.checked)localStorage.setItem("vacc_ai_key",key);else localStorage.removeItem("vacc_ai_key");}
+   else{localStorage.setItem("vacc_ai_url",ur.value.trim());localStorage.setItem("vacc_ai_model",md.value.trim());}
+  }catch(e){}
+  st.className="note";st.textContent=cloud?"Envoi de l'image et lecture en cours…":"Lecture par l'IA locale en cours, cela peut prendre une à plusieurs minutes…";
+  var fail=function(m){st.className="note warn";st.textContent="La lecture par IA a échoué ("+m+"). "+(cloud?"":"Vérifier que le serveur local tourne, que le modèle est installé et que l'accès depuis cette page est autorisé. ")+"Essayer la lecture locale par OCR ou la saisie rapide.";};
+  aiPrep(file,function(b64){
+   (cloud?aiCall(b64,key):aiCallLocal(pv.value,ur.value.trim(),md.value.trim(),b64)).then(function(j){
+    var t=aiToText(j);
+    st.className="note";st.textContent="Lecture terminée. Les lignes incertaines sont décochées. Vérifier chaque ligne avec la photo avant d'appliquer."+(j.remarques?" Remarque de la lecture : "+j.remarques:"");
+    ocrShow(t);fi.value="";
+   }).catch(function(e){fail(e.message||"réseau");});
+  },function(){fail("image illisible");});
+ };
+})();
+/* flux de saisie */
+(function(){
+ var T=document.getElementById("dobT"),H=document.getElementById("dob"),E=document.getElementById("dobErr");
+ function fmtD(dg,trail){var o=dg.slice(0,2);if(dg.length>2)o+="/"+dg.slice(2,4);if(dg.length>4)o+="/"+dg.slice(4,8);else if(trail&&(dg.length===2||dg.length===4))o+="/";return o;}
+ function upd(e){
+  var v=T.value,del=e&&e.inputType&&e.inputType.indexOf("delete")===0,m=v.match(/^\s*(\d{4})-(\d{2})-(\d{2})\s*$/),dg;
+  if(m)dg=m[3]+m[2]+m[1];else dg=v.replace(/\D/g,"").slice(0,8);
+  T.value=fmtD(dg,!del);H.value="";E.textContent="";
+  if(dg.length<8)return;
+  var dd=+dg.slice(0,2),mm=+dg.slice(2,4),yy=+dg.slice(4),x=new Date(yy,mm-1,dd);
+  if(yy<1900||mm<1||mm>12||dd<1||x.getDate()!==dd||x.getMonth()!==mm-1){E.textContent="Date inexistante, format jj/mm/aaaa.";return;}
+  var now=parseD(document.getElementById("today").value)||new Date();
+  if(x>now){E.textContent="La date de naissance est postérieure à la date de consultation.";return;}
+  H.value=iso(x);
+  if(!document.querySelector("input[name=sex]:checked")){var r=document.querySelector("input[name=sex][value=F]");if(r)r.focus();}
+ }
+ T.addEventListener("input",upd);
+ T.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();}});
+})();
+[].forEach.call(document.querySelectorAll("input[name=sex]"),function(r){
+ r.addEventListener("change",function(){
+  syncUI();
+  if(document.getElementById("dob").value&&document.getElementById("pregBox").style.display==="none"&&CUR==="patient")goNext("patient");
+ });
+});
+f.addEventListener("input",function(){syncUI();});
+f.addEventListener("change",function(){syncUI();});
+function doReset(){
+ f.reset();SEL={};PREV={};EXTRA={};XQ=null;REACHED={patient:1};
+ document.getElementById("today").value=iso(new Date());
+ resetHist();loadPresc();
+ var qo=document.getElementById("qeOut");qo.className="note";qo.innerHTML=QEHELP;
+ document.getElementById("dobErr").textContent="";
+ syncUI();showStep("patient","back");
+ if(VIEW==="res")showView("form");
+ setTimeout(function(){document.getElementById("dobT").focus();},260);
+}
+document.getElementById("reset2").onclick=doReset;document.getElementById("reset").onclick=doReset;
+document.getElementById("back").onclick=function(){showView("form");};
+document.getElementById("today").value=iso(new Date());
+loadPresc();resetHist();
+syncUI();showStep("patient","fwd");
+document.getElementById("dobT").focus();
+</script>
+</body>
+</html>
