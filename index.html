@@ -134,6 +134,15 @@ ul.n li{margin:3px 0}
 details.k-ok>summary{cursor:pointer;color:var(--c);font-weight:600;font-size:.9rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{background:#fff}header,#viewForm,.resbar,.btns,.pickbar,.item .v input{display:none}.app{padding:0;max-width:none}.res{border:0;padding:0}.rxbox{border:0;padding:0}.item{break-inside:avoid}}
+
+.tabs{display:flex;gap:4px;max-width:960px;margin:14px auto 0;padding:0 16px}
+.tabs button{font:inherit;font-weight:600;background:#e8edf2;color:var(--navy);border:1px solid #c3cbd4;border-bottom:0;border-radius:7px 7px 0 0;padding:9px 18px;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--navy);box-shadow:inset 0 -3px 0 var(--navy)}
+#viewTrip{display:none}
+#viewTrip .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+@media(max-width:700px){#viewTrip .tgrid{grid-template-columns:1fr}}
+#viewTrip .tchk{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+@media print{.tabs{display:none}}
 </style>
 </head>
 <body>
@@ -141,6 +150,7 @@ details.k-ok>summary{cursor:pointer;color:var(--c);font-weight:600;font-size:.9r
 <h1>Vaccinations possibles selon le calendrier vaccinal 2026</h1>
 <p>Calendrier des vaccinations et recommandations vaccinales, juillet 2026. Aucune donnée patient n'est enregistrée ni transmise.</p>
 </header>
+<nav class="tabs" role="tablist"><button type="button" id="tabCal" class="on" role="tab" aria-selected="true">Calendrier vaccinal</button><button type="button" id="tabTrip" role="tab" aria-selected="false">Vaccins du voyageur</button></nav>
 
 <main class="app">
 <div id="viewForm" class="view on">
@@ -244,6 +254,27 @@ details.k-ok>summary{cursor:pointer;color:var(--c);font-weight:600;font-size:.9r
 <div id="viewRes" class="view">
 <div class="resbar"><button type="button" id="back">Modifier la saisie</button><button type="button" id="reset2">Nouveau patient</button></div>
 <section class="res" id="res" aria-live="polite"><p class="empty">Saisir la date de naissance pour afficher les vaccinations possibles.</p></section>
+</div>
+<div id="viewTrip" class="view on">
+<div class="prog"><strong>Vaccins du voyageur</strong><span style="flex:1"></span><button type="button" class="ghost" id="t_reset">Nouveau voyageur</button></div>
+<p class="note" style="margin:6px 0 12px">Version simplifiée pour un séjour conventionnel, fondée sur les Recommandations sanitaires aux voyageurs du HCSP, édition 2026. Indépendante du calendrier vaccinal, elle utilise le même en-tête de prescripteur.</p>
+<div class="tgrid">
+ <div class="field"><label for="t_rg">Région de destination</label><select id="t_rg"></select></div>
+ <div class="field"><label for="t_pays">Pays <span class="opt">pour la fièvre jaune</span></label><select id="t_pays"></select></div>
+ <div class="field"><label for="t_dob">Date de naissance</label><input type="date" id="t_dob"></div>
+ <div class="field"><label for="t_dep">Date de départ</label><input type="date" id="t_dep"></div>
+ <div class="field"><label for="t_now">Date de la consultation</label><input type="date" id="t_now"></div>
+ <div class="field"><label for="t_name">Nom du patient <span class="opt">facultatif</span></label><input type="text" id="t_name" autocomplete="off"></div>
+</div>
+<div class="tchk">
+ <label class="chk"><input type="checkbox" id="t_long"> Séjour de plus d'un mois</label>
+ <label class="chk"><input type="checkbox" id="t_rural"> Au moins une nuit en zone rurale ou éloignée des villes principales</label>
+ <label class="chk"><input type="checkbox" id="t_preg"> Grossesse ou allaitement</label>
+ <label class="chk"><input type="checkbox" id="t_imm"> Immunodépression (maladie ou traitement)</label>
+ <label class="chk"><input type="checkbox" id="t_epi"> Épidémie de dengue ou de chikungunya en cours dans la zone de séjour</label>
+</div>
+<span id="t_prov_wrap" style="display:none"><input type="checkbox" id="t_prov"></span>
+<section class="res" id="t_res" aria-live="polite"><p class="empty">Saisir la date de naissance et la date de départ pour afficher les vaccins du voyageur.</p></section>
 </div>
 </main>
 
@@ -494,8 +525,10 @@ function readForm(){
 function evaluate(P){
  var ageY=P.ageY,ageM=P.ageM,ageW=P.ageW,F=P.F,dob=P.dob,now=P.now,terr=P.terr;
  var has=P.has,n=P.n,dt=P.dt,sel=P.sel;
- var out={reco:[],disc:[],ci:[],ok:[],notes:[]};
+ var out={reco:[],disc:[],ci:[],ok:[],notes:[],bio:[]};
  function add(c,v,t,r,o){var e={v:v,t:t,r:r};if(o)for(var k in o)e[k]=o[k];out[c].push(e);}
+ var zonaFrom=null;
+ function B(l,w,r,o){var e={l:l,w:w,r:r};if(o)for(var k in o)e[k]=o[k];out.bio.push(e);}
  function R(v,t,r,o){add("reco",v,t,r,o);}
  function D(v,t,r,o){add("disc",v,t,r,o);}
  function OK(v,t,r){add("ok",v,t,r);}
@@ -513,7 +546,7 @@ function evaluate(P){
  /* ===== Diphtérie, tétanos, polio, coqueluche ===== */
  (function(){
   var ref="chap. 2.2 et 2.5, p. 9-11 et 15-16, tableau 4.5.1 p. 75-77";
-  var d=n("dtp"),last=dt("dtpLast"),nm="Diphtérie, tétanos, polio, coqueluche";
+  var d=n("dtp"),last=dt("dtpLast"),nm="Diphtérie, tétanos, polio, coqueluche",dtcapR=false;
   if(ageM<2){OK(nm,"Primovaccination à débuter à 2 mois (8 semaines).",ref);}
   else if(ageM<72){
    var exp=ageM>=11?3:(ageM>=4?2:1);
@@ -529,36 +562,39 @@ function evaluate(P){
    else if(last&&last>=addY(dob,11))OK(nm,"Rappel de 11 à 13 ans fait. Prochain rappel dTcaP à 25 ans.",ref);
    else R("dTcaP, rappel de 11 à 13 ans","Rappel entre 11 et 13 ans avec un vaccin dTcaP (DTCaP si le rappel de 6 ans n'a pas été fait).",ref);
   } else {
+   if(d<3)dtcapR=true;
    if(d<3)R("dTcaP, primovaccination incomplète ou inconnue","Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage ensuite sur le calendrier, rappels à 25, 45, 65 ans puis tous les 10 ans. Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.",ref);
    else {
     var A=fixedAge(ageY);
     if(A===null){
      if(last&&last>=addY(dob,11))OK(nm,"À jour. Prochain rappel dTcaP à 25 ans.",ref);
-     else if(last)R("dTcaP, rappel manquant","Dernière dose avant l'âge de 11 ans. Une dose de dTcaP est à faire puis rappel à 25 ans.",ref);
+     else if(last){dtcapR=true;R("dTcaP, rappel manquant","Dernière dose avant l'âge de 11 ans. Une dose de dTcaP est à faire puis rappel à 25 ans.",ref);}
      else D("dTcaP, date à préciser","Date de la dernière dose non renseignée. Rappel entre 11 et 13 ans à vérifier, puis rappel à 25 ans.",ref);
     } else {
      if(!last)D("dTcaP, date à préciser","Date de la dernière dose non renseignée. Le rappel fixé à "+A+" ans est à faire si la dernière dose est antérieure au "+fmt(addY(dob,A))+".",ref);
-     else if(last<addY(dob,A))R("dTcaP, rappel de "+A+" ans","Dernière dose le "+fmt(last)+", avant l'âge de "+A+" ans. Une dose de dTcaP est recommandée. Rappels suivants "+(A<45?"à 45 et 65 ans puis tous les 10 ans":(A<65?"à 65 ans puis tous les 10 ans":"tous les 10 ans"))+".",ref);
+     else if(last<addY(dob,A)){dtcapR=true;R("dTcaP, rappel de "+A+" ans","Dernière dose le "+fmt(last)+", avant l'âge de "+A+" ans. Une dose de dTcaP est recommandée. Rappels suivants "+(A<45?"à 45 et 65 ans puis tous les 10 ans":(A<65?"à 65 ans puis tous les 10 ans":"tous les 10 ans"))+".",ref);}
      else OK(nm,"Rappel de "+A+" ans fait ("+fmt(last)+"). Prochain rappel à "+(A<45?45:(A<65?65:A+10))+" ans.",ref);
     }
    }
-   if(proSante)D("dTP, obligation professionnelle","La vaccination diphtérie, tétanos et polio est obligatoire pour les professionnels de santé, rappels aux mêmes âges fixes (25, 45, 65 ans).","chap. 2.5, p. 15");
+   if(proSante&&!dtcapR)D("dTP, obligation professionnelle","La vaccination diphtérie, tétanos et polio est obligatoire pour les professionnels de santé, rappels aux mêmes âges fixes (25, 45, 65 ans).","chap. 2.5, p. 15");
   }
   /* coqueluche ciblée */
   var lp=dt("pertLast"),cref="chap. 2.2, p. 9-11";
   function pertDue(){return !lp||lp<addY(now,-5);}
+  function merge(txt){var f=null;out.reco.forEach(function(e){if(/^dTcaP/.test(e.v))f=e;});if(!f)return false;f.t+=" "+txt;return true;}
   if(pregnant){
    var txt="Une dose de dTcaP à chaque grossesse, quel que soit le statut vaccinal antérieur, dès le 2e trimestre (16 SA) et de préférence entre 20 et 36 SA. Intervalle d'au moins 2 semaines avec Abrysvo.";
    if(sa&&sa<16)txt+=" Terme actuel "+sa+" SA, à programmer à partir de 16 SA.";
    if(sa&&sa>36)txt+=" Terme actuel "+sa+" SA, au-delà de la fenêtre préférentielle. Vaccination en post-partum immédiat à défaut.";
    R("Coqueluche (dTcaP), grossesse",txt,cref);
   }
-  if(F&&has("postpartum")&&!pregnant)R("Coqueluche (dTcaP), post-partum","Si la mère n'a pas été vaccinée pendant la grossesse, vaccination en post-partum immédiat, avant la sortie de la maternité, même en cas d'allaitement.",cref);
+  if(F&&has("postpartum")&&!pregnant&&!(dtcapR&&merge("Cette dose de dTcaP couvre aussi la vaccination coquelucheuse du post-partum, pas de prescription supplémentaire.")))R("Coqueluche (dTcaP), post-partum","Si la mère n'a pas été vaccinée pendant la grossesse, vaccination en post-partum immédiat, avant la sortie de la maternité, même en cas d'allaitement.",cref);
   if(ageY>=18&&(has("cocooning")||has("pro_nourrisson"))){
-   if(pertDue())R("Coqueluche (dTcaP), cocooning ou contact de nourrissons",lp?"Dernière dose contenant la coqueluche le "+fmt(lp)+", il y a plus de 5 ans. Une dose de rappel de dTcaP.":"Pas de vaccination coquelucheuse documentée. Une dose de dTcaP. Pour les professionnels en contact avec des nourrissons de moins de 6 mois, le rappel est recommandé si la dernière injection a plus de 5 ans, y compris en 2026.",cref);
+   if(pertDue()&&dtcapR&&merge("Cette dose de dTcaP couvre aussi la recommandation coquelucheuse (cocooning ou contact de nourrissons), pas de prescription supplémentaire."));
+   else if(pertDue())R("Coqueluche (dTcaP), cocooning ou contact de nourrissons",lp?"Dernière dose contenant la coqueluche le "+fmt(lp)+", il y a plus de 5 ans. Une dose de rappel de dTcaP.":"Pas de vaccination coquelucheuse documentée. Une dose de dTcaP. Pour les professionnels en contact avec des nourrissons de moins de 6 mois, le rappel est recommandé si la dernière injection a plus de 5 ans, y compris en 2026.",cref);
    else OK("Coqueluche, cocooning ou contact de nourrissons","Dose contenant la coqueluche datant de moins de 5 ans ("+fmt(lp)+").",cref);
   } else if(ageY>=18&&(proSante||proPed)&&pertDue()){
-   R("Coqueluche (dTcaP), professionnel","Professionnel de santé ou de la petite enfance sans vaccin coquelucheux depuis l'âge de 18 ans et dont le dernier rappel date de plus de 5 ans, une dose de dTcaP.",cref);
+   if(!(dtcapR&&merge("Cette dose de dTcaP couvre aussi la recommandation coquelucheuse des professionnels de santé ou de la petite enfance (aucun vaccin coquelucheux depuis 18 ans ou dernier rappel de plus de 5 ans), pas de prescription supplémentaire.")))R("Coqueluche (dTcaP), professionnel","Professionnel de santé ou de la petite enfance sans vaccin coquelucheux depuis l'âge de 18 ans et dont le dernier rappel date de plus de 5 ans, une dose de dTcaP.",cref);
   }
  })();
 
@@ -606,7 +642,17 @@ function evaluate(P){
   var obl=proSante||has("thanato");
   if(obl){
    if(ab==="gt100"){OK(nm+", obligation professionnelle","Anti-HBs supérieur à 100 UI/L, immunisation attestée (résultat même ancien).",ref);}
-   else R(nm+", obligation professionnelle","Immunisation obligatoire pour les professionnels de santé et les étudiants concernés. Preuve par anti-HBs supérieur à 100 UI/L (même ancien), sinon dosage des anticorps anti-HBc et anti-HBs et conduite à tenir selon l'algorithme du tableau 4.8. Vaccination si non immunisé et non infecté. Non-répondeur si anti-HBs inférieur à 10 UI/L après 6 doses, surveillance annuelle des marqueurs.",ref);
+   else if(ab===""){
+    R(nm+", obligation professionnelle, sérologie avant vaccination","Immunisation obligatoire pour les professionnels de santé et les étudiants concernés. Aucun résultat d'anti-HBs supérieur à 100 UI/L (même ancien) n'est déclaré, il ne faut donc pas vacciner avant les résultats. Prescrire le dosage des anticorps anti-HBc et anti-HBs (ordonnance de biologie ci-dessous), puis suivre l'algorithme du tableau 4.8 (schéma non reproduit dans cet outil). Vaccination seulement si la personne est non immunisée et non infectée. Non-répondeur si anti-HBs inférieur à 10 UI/L après 6 doses, surveillance annuelle des marqueurs.",ref,{bio:true});
+    B("Anticorps anti-HBs, dosage quantitatif","Obligation d'immunisation contre l'hépatite B des professionnels de santé, aucune preuve d'anti-HBs supérieur à 100 UI/L. À faire avant toute vaccination.","chap. 2.9, p. 22-24, annexe I de l'arrêté du 2 août 2013, tableau 4.8");
+    B("Anticorps anti-HBc totaux","Même indication, dosage prévu avec les anti-HBs dans l'algorithme du tableau 4.8.","chap. 2.9, p. 22-24, tableau 4.8");
+    B("Antigène HBs","Même indication, bilan prévaccinal complet (AgHBs, anti-HBs, anti-HBc). Si l'AgHBs ou la charge virale est détectable, la personne est infectée et la vaccination n'est pas requise.","chap. 2.9, p. 22-24 et 2.24.1, p. 50");
+   }
+   else{
+    R(nm+", obligation professionnelle","Immunisation obligatoire pour les professionnels de santé et les étudiants concernés. Preuve par anti-HBs supérieur à 100 UI/L (même ancien), sinon dosage des anticorps anti-HBc et anti-HBs et conduite à tenir selon l'algorithme du tableau 4.8. Vaccination si non immunisé et non infecté. Non-répondeur si anti-HBs inférieur à 10 UI/L après 6 doses, surveillance annuelle des marqueurs.",ref);
+    B("Anticorps anti-HBc totaux","Obligation d'immunisation des professionnels de santé, anti-HBs connu mais inférieur ou égal à 100 UI/L, dosage prévu par l'algorithme du tableau 4.8.","chap. 2.9, p. 22-24, tableau 4.8");
+    B("Antigène HBs","Même indication, à rechercher avant de vacciner.","chap. 2.9, p. 22-24 et 2.24.1, p. 50");
+   }
   }
   if(risk.length&&!(obl&&ab==="gt100")){
    if(ab==="gt100"||ab==="10"&&h>=3){OK(nm,"Immunité documentée (anti-HBs "+(ab==="gt100"?"supérieur à 100":"entre 10 et 100")+" UI/L). Pas de rappel systématique.",ref);}
@@ -618,10 +664,12 @@ function evaluate(P){
     if(dial)tx+=" Dialysé ou immunodéprimé exposé, Engerix B20 µg avec 40 µg par injection (2 doses de 20 µg) à M0, M1, M2 et M6, sérologie annuelle.";
     if(h>0)tx+=" "+plural(h,"dose")+" déjà documentée"+(h>1?"s":"")+", compléter le schéma.";
     R(nm,tx,ref);
+    if(ab==="")B("Bilan prévaccinal hépatite B, antigène HBs, anticorps anti-HBs et anti-HBc","Facteur de risque "+J(risk)+". Bilan recommandé avant la vaccination en cas d'exposition à risque.","chap. 2.9, p. 22-24");
    }
   } else if(!risk.length&&!obl){
    OK(nm,"Pas de facteur de risque déclaré. Vaccination ciblée sur les situations à risque.",ref);
   }
+  if(has("migrant")&&!risk.length&&!obl)B("Dépistage hépatite B, antigène HBs, anticorps anti-HBs et anti-HBc","Adulte migrant, dépistage systématique si le pays d'origine est de moyenne ou forte endémicité.","chap. 2.24.2, p. 51-52");
   if(has("migrant")&&!risk.length&&!obl)D(nm+", migrant","Chez l'adulte migrant non immun (sérologie ou TROD AgHBs négatif) exposé à un risque (partenaires multiples, séjour en pays d'endémie), vaccination recommandée. Dépistage systématique AgHBs, anti-HBs, anti-HBc si pays de moyenne ou forte endémicité.","chap. 2.24.2, p. 51-52");
  })();
 
@@ -640,6 +688,9 @@ function evaluate(P){
   if(has("contact_hepA"))r.push("entourage d'un cas confirmé");
   if(!r.length)return;
   if(h>=2){OK(nm,"Schéma complet déclaré (2 doses).",ref);return;}
+  if(dob.getFullYear()<1945)B("Sérologie hépatite A, anticorps IgG ou totaux","Personne née avant 1945, sérologie préalable fortement recommandée à la recherche d'une immunité ancienne.","chap. 2.8, p. 20-21");
+  else if(has("hsh"))B("Sérologie hépatite A, anticorps IgG ou totaux","HSH, sérologie préalable recommandée.","chap. 2.8, p. 20-21");
+  else if((has("mucov")||has("hepat"))&&ageY>=18)B("Sérologie hépatite A, anticorps IgG ou totaux","Mucoviscidose ou pathologie hépatique chronique de l'adulte, sérologie préalable recommandée.","chap. 2.8, p. 20-21");
   var t="Indication "+J(r)+". ";
   if(ageY<16)t+="De 12 mois à 15 ans, Avaxim 80 (rappel 6 mois à 10 ans après) ou Havrix 720 (rappel 6 à 12 mois, jusqu'à 5 ans). ";
   else t+="Adulte, Avaxim 160 ou Havrix 1440 puis rappel 6 à 12 mois plus tard, ou Vaqta 50 puis rappel 6 à 18 mois. ";
@@ -729,7 +780,7 @@ function evaluate(P){
      R(nm2,"Indication "+J(why3)+". Une seule dose antérieure de "+(hist==="vpc13"?"VPC13":"VPP23")+", une dose de VPC20 ou VPC21 si la vaccination antérieure remonte à plus d'1 an. "+base,ref);
     } else if(hist==="vpc13vpp23"){
      var okd=lastP?addY(lastP,5):null;
-     if(okd&&okd>now)D(nm2,"Séquence VPC13 puis VPP23 déjà faite. Une dose de VPC20 ou VPC21 est possible en respectant 5 ans après le VPP23, soit à partir du "+fmt(okd)+".",ref);
+     if(okd&&okd>now)D(nm2,"Séquence VPC13 puis VPP23 déjà faite. Une dose de VPC20 ou VPC21 est possible en respectant 5 ans après le VPP23, soit à partir du "+fmt(okd)+".",ref,{from:okd});
      else R(nm2,"Séquence VPC13 puis VPP23 déjà faite. Une dose de VPC20 ou VPC21 en respectant un délai minimal de 5 ans après le VPP23"+(lastP?" (dernier VPP23 le "+fmt(lastP)+")":" (date à préciser)")+".",ref);
     }
     if(ageY>=65&&!risk&&hist!==""&&hist!=="vpc2021"){out.disc.push({v:nm,t:"Pour les 65 ans et plus sans risque particulier, le document donne la dose unique. Les intervalles après vaccination antérieure sont précisés pour les adultes à risque élevé et peuvent servir de repère.",r:ref});}
@@ -788,7 +839,7 @@ function evaluate(P){
   else vc="Une dose de vaccin ARNm"+(pregnant?" (ARNm uniquement pendant la grossesse)":" ou de Nuvaxovid")+", quel que soit le passé vaccinal.";
   var spring=(ageY>=80||immuno||has("ehpad"))?" Une dose supplémentaire est possible au printemps (80 ans et plus, immunodéprimés, résidents d'EHPAD ou d'USLD, très haut risque).":"";
   if(r.length){
-   if(elig&&elig>now)D(nm,"Indication "+J(r)+". Dernière dose ou infection le "+fmt(last)+", délai minimal de "+delay+" mois, vaccination possible à partir du "+fmt(elig)+". "+vc+spring,ref);
+   if(elig&&elig>now)D(nm,"Indication "+J(r)+". Dernière dose ou infection le "+fmt(last)+", délai minimal de "+delay+" mois, vaccination possible à partir du "+fmt(elig)+". "+vc+spring,ref,{from:elig});
    else R(nm,"Indication "+J(r)+". Une dose annuelle à l'automne, délai d'au moins "+delay+" mois depuis la dernière dose ou infection. "+vc+spring,ref);
   } else D(nm,"Hors cible. Toute personne qui le souhaite peut recevoir une dose.",ref);
  })();
@@ -879,10 +930,10 @@ function evaluate(P){
   if(has("contact_varicelle")&&(pregnant||immuno))D(nm+", personne à risque exposée","Vaccin contre-indiqué. Prophylaxie par immunoglobulines spécifiques pour la femme enceinte ou l'immunodéprimé à risque de varicelle grave.",ref);
   if(direct.length){
    if(atcd==="non"||sero==="neg")R(nm,"Indication "+J(direct)+(sero==="neg"?", sérologie négative":"")+"."+sch,ref,live);
-   else D(nm,"Indication "+J(direct)+". Histoire clinique "+(atcd==="douteux"?"douteuse":"non précisée")+", contrôle sérologique préalable possible. Vacciner si sérologie négative."+sch,ref,live);
+   else{D(nm,"Indication "+J(direct)+". Histoire clinique "+(atcd==="douteux"?"douteuse":"non précisée")+", contrôle sérologique préalable possible. Vacciner si sérologie négative."+sch,ref,live);B("Sérologie varicelle, IgG anti-VZV","Indication "+J(direct)+", histoire clinique "+(atcd==="douteux"?"douteuse":"non précisée")+". Contrôle sérologique préalable possible avant de vacciner.","chap. 2.20, p. 41",{opt:!seroNeeded.length});}
   } else if(seroNeeded.length){
    if(sero==="neg")R(nm,"Indication "+J(seroNeeded)+", sérologie négative."+sch,ref,live);
-   else D(nm,"Indication "+J(seroNeeded)+". Sérologie préalable nécessaire, vacciner si négative."+sch,ref,live);
+   else{D(nm,"Indication "+J(seroNeeded)+". Sérologie préalable nécessaire, vacciner si négative."+sch,ref,live);B("Sérologie varicelle, IgG anti-VZV","Indication "+J(seroNeeded)+". La vaccination n'est recommandée que si la sérologie est négative.","chap. 2.20, p. 41");}
   }
  })();
 
@@ -891,7 +942,7 @@ function evaluate(P){
   var ref="chap. 2.22, p. 44",nm="Zona (Shingrix)",z=n("zona"),za=dt("zonaAtcd");
   var tx=" Deux doses espacées de 2 mois (M0, M2), seconde dose possible entre 2 et 6 mois, intervalle réduit à 1 mois si immunisation rapide nécessaire, pas de reprise du schéma après 6 mois. Rappel non établi.";
   var delay="";
-  if(za){var ok1=addY(za,1);if(ok1>now)delay=" Délai d'au moins 1 an après le dernier zona ou Zostavax, soit à partir du "+fmt(ok1)+".";}
+  if(za){var ok1=addY(za,1);if(ok1>now){delay=" Délai d'au moins 1 an après le dernier zona ou Zostavax, soit à partir du "+fmt(ok1)+".";zonaFrom=ok1;}}
   if(ageY>=65&&!immuno){
    if(z>=2)OK(nm,"Schéma complet.",ref);
    else if(z===1)R(nm,"Une dose reçue, compléter avec la seconde dose (2 à 6 mois après la première)."+delay,ref);
@@ -1045,6 +1096,15 @@ function evaluate(P){
  var viral=0;out.reco.concat(out.disc).forEach(function(e){if(e.live&&!e.bact)viral++;});
  if(viral>=2)out.notes.push("Les vaccins vivants viraux (ROR, varicelle, fièvre jaune, dengue) sont administrés le même jour ou à 4 semaines d'intervalle (chap. 2.24, p. 49).");
  if(immuno)out.alert="Immunodépression déclarée. Les recommandations pour les déficits immunitaires sont en cours d'actualisation dans le calendrier (p. 45). Pour le VIH, voir aussi les recommandations HAS de juillet 2025, non détaillées dans ce document. Se référer au rapport du HCSP du 7 novembre 2014.";
+ if(zonaFrom)out.reco.concat(out.disc).forEach(function(e){if(/^Zona/.test(e.v))e.from=zonaFrom;});
+ /* sérologies de contrôle après une dose, statut inconnu */
+ if(ageM>=12&&(!P.proof||has("migrant"))){
+  var dtpR=out.reco.some(function(e){return /^(dTcaP|DTCaP|Diphtérie, tétanos, polio, coqueluche)/.test(e.v);});
+  var hbR=out.reco.some(function(e){return /^Hépatite B/.test(e.v)&&!e.bio;});
+  var w4=addD(now,28),w8=addD(now,56);
+  if(dtpR)B("Anticorps antitétaniques","Statut vaccinal inconnu, dosage 4 à 8 semaines après une dose de vaccin contre le tétanos adaptée à l'âge, résultat à prendre en compte pour la suite du rattrapage.","chap. 2.24.1, p. 50",{win:[w4,w8],after:"la première dose de vaccin contenant la valence tétanique"});
+  if(hbR)B("Anticorps anti-HBs","Statut vaccinal inconnu, dosage 4 à 8 semaines après une dose de vaccin contre l'hépatite B adaptée à l'âge, résultat à prendre en compte pour la suite du rattrapage.","chap. 2.24.1, p. 50",{win:[w4,w8],after:"la première dose de vaccin contre l'hépatite B"});
+ }
  /* notes générales */
  out.notes.push("Toutes les doses documentées comptent, quel que soit le délai depuis la dernière dose, si l'âge minimal, l'intervalle minimal et la dose adaptée à l'âge ont été respectés (chap. 2.24, p. 49).");
  out.notes.push("Jusqu'à 4 injections peuvent être faites au cours d'une séance, dans des sites différents espacés d'au moins 2,5 cm, deltoïdes de préférence après 1 an, face antérolatérale de la cuisse avant 1 an, jamais dans la fesse.");
@@ -1147,6 +1207,7 @@ function vRate(p){var m=p&&/(\d+)\s*%/.exec(p.t||"");return m?+m[1]:null;}
 /* familles de produits et schémas (intervalles du calendrier 2026) */
 function famOf(e,P){
  var v=e.v,A=P.ageY,M=P.ageM,L=[];
+ if(e.bio)return null;
  function F(o,g,id,lab){L.push({o:o,g:g||null,done:id?P.n(id):0,lab:lab||""});}
  if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v)){F(["60645557","62966063","69688620","66543281","69777706"]);L[L.length-1].hexa=true;}
  else if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v)){var pr_=/primovaccination/.test(v);F(["66543281","69777706"],pr_&&M>=12?[{m:2},{m:6}]:null,pr_?"dtp":null,"");}
@@ -1177,6 +1238,7 @@ function famOf(e,P){
  else if(/^Leptospirose/.test(v))F(["64175998"],[{d:15}]);
  else if(/^Rage/.test(v))F(["66800338","67718545"],[{d:7}]);
  else return null;
+ L.forEach(function(f){if(e.from)f.from=e.from;if(f.o.indexOf("60645557")>-1||f.o.indexOf("66543281")>-1||f.o.indexOf("62404793")>-1)f.grp="dtp";});
  return L;
 }
 function resolveRx(e,P){
@@ -1190,7 +1252,7 @@ function vBrand(c){return c.n.split(/,| poudre| suspension| solution| dispersion
 function optLabel(id){var c=VDB[id];if(!c)return id.replace(/^x:/,"")+" (hors base fournie)";return vBrand(c)+(/Non/.test(c.c)?" (non commercialisé)":"");}
 function planDates(P,f){
  if(!f.g)return null;
- var g=f.g,idx=Math.min(f.done||0,g.length),cur=P.now,L=[{n:idx+1,date:cur}];
+ var g=f.g,idx=Math.min(f.done||0,g.length),late=!!(f.from&&f.from>P.now),cur=late?f.from:P.now,L=[{n:idx+1,date:cur,late:late}];
  for(var i=idx;i<g.length;i++){cur=g[i].m?addM(cur,g[i].m):addD(cur,g[i].d);L.push({n:i+2,date:cur});}
  return {tot:g.length+1,list:L};
 }
@@ -1208,7 +1270,7 @@ function rxPart(e,P,p,i){
  s.push("   Indication, "+((p.f.hexa&&TETRA.indexOf(p.sel)>-1)?e.v.replace("hexavalent DTCaP-Hib-HBV","vaccin tétravalent DTCaP"):e.v)+(p.f.lab?" ("+p.f.lab+")":"")+".");
  s.push("   Posologie, "+(c?vDose(c)+" par injection, "+vVoie(c):"selon le résumé des caractéristiques du produit")+".");
  if(pd){
-  pd.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0?", le ":", à partir du ")+fmt(x.date));});
+  pd.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0&&!x.late?", le ":", à partir du ")+fmt(x.date)+(x.late?" (délai minimal non écoulé à ce jour)":""));});
   if(p.f.done>0&&pd.list.length<pd.tot)s.push("   "+p.f.done+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
  } else s.push("   Schéma selon le calendrier vaccinal en vigueur (dose et intervalles selon l'âge).");
  if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("   Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
@@ -1223,23 +1285,28 @@ function patLines(P){
  var nm=document.getElementById("pname").value.trim();
  return ["Patient"+(nm?" "+nm:" ..............................................."),"Né"+(P.F?"e":"")+" le "+fmt(P.dob)+" ("+ageText(P)+")"+(P.sexKnown?(P.F?", femme":", homme"):"")];
 }
-function buildRx(P,out){
- var L=[],i=1;
+function rxParts(P,out){
+ var L=[],seen={};
  ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
   if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
-  ps.forEach(function(p){L.push(rxPart(e,P,p,i));L.push("");i++;});
+  ps.forEach(function(p){
+   if(p.f.grp){if(seen[p.f.grp])return;seen[p.f.grp]=1;}
+   L.push({e:e,c:c,p:p});
+  });
  });});
+ return L;
+}
+function buildRx(P,out){
+ var L=[],i=1;
+ rxParts(P,out).forEach(function(x){L.push(rxPart(x.e,P,x.p,i));L.push("");i++;});
  if(i===1)L.push("Aucun vaccin sélectionné.");
  return L.join("\n").replace(/\n+$/,"");
 }
 function prodTable(P,out){
  var rows=[];
- ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
-  if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
-  ps.forEach(function(p){
+ rxParts(P,out).forEach(function(x){var e=x.e,p=x.p;
    rows.push('<tr><td>'+esc(e.v)+(p.f.lab?' <small>'+esc(p.f.lab)+'</small>':'')+'</td><td><select class="psel" data-k="'+esc(p.key)+'">'+p.f.o.map(function(id){return '<option value="'+esc(id)+'"'+(id===p.sel?" selected":"")+'>'+esc(optLabel(id))+'</option>';}).join("")+'</select></td></tr>');
-  });
- });});
+ });
  if(!rows.length)return "";
  return '<table class="cost prod"><thead><tr><th>Vaccin</th><th>Produit prescrit</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
 }
@@ -1281,16 +1348,15 @@ function resteOf(t,mut,ttc,rate){
 }
 function costBlock(P,out){
  var rows=[],tot=0,unk=0,sum=0,cond=false;
- ["reco","disc","extra"].forEach(function(c){out[c].forEach(function(e){
-  if(!isSel(e,c))return;var ps=resolveRx(e,P);if(!ps)return;
-  ps.forEach(function(p){
+ rxParts(P,out).forEach(function(x){var e=x.e,c=x.c,p=x.p;
+  (function(){
    var k=costOf(e,c,P,p);
    if(k.ttc===null){unk++;rows.push({v:e.v,n:k.n||"",ttc:null,rate:k.rate,rest:null});return;}
    var ttc=k.ttc,rest=resteOf(COV.t,COV.mut,ttc,k.rate);
    if(k.cond)cond=true;
    tot+=ttc;sum+=rest;rows.push({v:e.v,n:k.n,ttc:ttc,rate:k.rate,rest:rest,cond:k.cond});
-  });
- });});
+  })();
+ });
  var T=[],H="";
  var rl=function(r){return r.rate===null?"tarif non intégré":(r.rate===0?"non remboursé":r.rate+" %");};
  T.push("Estimation du coût, par dose, indicative");
@@ -1351,28 +1417,53 @@ function rxBox(P,out){
  var pat='<div class="rxpat"><label for="rxPat"><b>Patient</b></label><input type="text" id="rxPat" value="'+esc(nmv)+'" placeholder="Nom et prénom, à compléter à la main si laissé vide"><div class="rxnee">'+esc(pl[1])+'</div></div>';
  return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Le texte reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button><label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
 }
+var SELB={};
+function bioSel(b){return SELB[b.l]===undefined?!b.opt:SELB[b.l];}
+function bioWhen(b,P){
+ if(b.win)return "À réaliser entre le "+fmt(b.win[0])+" et le "+fmt(b.win[1])+", soit 4 à 8 semaines après "+b.after+" (dates calculées si la dose est faite le "+fmt(P.now)+").";
+ return "À réaliser dès maintenant, avant toute vaccination liée à cette indication.";
+}
+function buildBio(P,out){
+ var L=[],i=1;
+ out.bio.forEach(function(b){
+  if(!bioSel(b))return;
+  L.push(i+". "+b.l);L.push("   Motif, "+b.w);L.push("   "+bioWhen(b,P));L.push("");i++;
+ });
+ if(i===1)L.push("Aucun examen sélectionné.");
+ return L.join("\n").replace(/\n+$/,"");
+}
+function bioBox(P,out){
+ if(!out.bio.length)return '<div class="rxbox"><h3>Ordonnance de biologie</h3><p class="note">Aucune sérologie à prescrire d\'après le calendrier 2026 pour ce profil.</p></div>';
+ var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
+ var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(L.length?L.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné</span>')+'</div></div>';
+ var pl=patLines(P);
+ var pick='<ul class="n bpicks">'+out.bio.map(function(b){return '<li><label class="chk"><input type="checkbox" class="bpick" data-k="'+esc(b.l)+'"'+(bioSel(b)?" checked":"")+'> '+esc(b.l)+(b.opt?' <small>(facultatif)</small>':'')+'</label></li>';}).join("")+'</ul>';
+ return '<div class="rxbox" id="bioBox"><h3>Ordonnance de biologie, à part</h3><p class="note" style="margin:0 0 6px">Sérologies prévues par le calendrier 2026 pour ce patient. Cocher ou décocher les examens, le texte se met à jour.</p>'+pick+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE DE BIOLOGIE</div><textarea id="bioText">'+esc(buildBio(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="bioPrint">Imprimer l\'ordonnance de biologie</button><button type="button" id="bioCopy">Copier le texte</button></div></div>';
+}
 function rxBlocks(body){
  return body.split(/\n\s*\n/).map(function(b){return b.replace(/\s+$/,"");}).filter(function(b){return b.trim();}).map(function(b){
   var ls=b.split("\n"),t=ls.shift();
   return '<div class="it"><div class="t">'+esc(t)+'</div>'+(ls.length?'<pre>'+esc(ls.join("\n"))+'</pre>':'')+'</div>';
  }).join("");
 }
-function printRx(){
+function printRx(kind){
  if(!LAST)return;
- var P=LAST.P,body=document.getElementById("rxText").value,pl=patLines(P);
- var cost=document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
+ var bio=(kind==="bio");
+ var P=LAST.P,body=document.getElementById(bio?"bioText":"rxText").value,pl=patLines(P);
+ var cost=!bio&&document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
  var L=prHeaderLines();
  var hl=L.map(function(l,i){return i===0?'<div class="n">'+esc(l)+'</div>':'<div>'+esc(l)+'</div>';}).join("");
  var logo=(PR.logo&&/^data:image\//.test(PR.logo))?'<img src="'+PR.logo+'" alt="">':'';
  var css='@page{size:A4;margin:15mm 16mm}*{box-sizing:border-box}body{font:11.5pt/1.5 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;gap:16px;align-items:flex-start;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:70px;max-width:200px;display:block}.top .n{font-size:13pt;font-weight:700}.top div{font-size:10.5pt;line-height:1.45}.top .n{font-size:13pt}.dt{text-align:right;margin:14px 0 10px;font-size:11pt}.pat{border:1px solid #000;padding:8px 12px;margin:0 0 18px;font-size:11pt;line-height:1.6}.pat b{font-weight:700}h1{font-size:12pt;letter-spacing:.18em;text-align:center;margin:6px 0 16px;font-weight:700}.it{margin:0 0 14px;break-inside:avoid}.it .t{font-weight:700;font-size:11.5pt}.it pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:2px 0 0;padding-left:0}.sig{margin-top:44px;margin-left:auto;width:230px;border-top:1px solid #000;padding-top:4px;font-size:10pt;text-align:center}.annex{page-break-before:always}.annex h2{font-size:12pt;margin:0 0 4px}.annex .s{font-size:10pt;margin:0 0 12px}.annex pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:0}';
  var w=window.open("","_blank");if(!w)return;
- w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ordonnance</title><style>'+css+'</style></head><body><div class="top">'+(logo?'<div>'+logo+'</div>':'')+'<div>'+hl+'</div></div><div class="dt">'+esc(dateLine(P))+'</div><div class="pat"><b>'+esc(pl[0])+'</b><br>'+esc(pl[1])+'</div><h1>ORDONNANCE</h1>'+rxBlocks(body)+'<div class="sig">Signature et cachet du prescripteur</div>'+(cost?'<div class="annex"><h2>Information du patient</h2><p class="s">Estimation du coût et du remboursement. Cette page ne fait pas partie de l\'ordonnance.</p><pre>'+esc(costBlock(P,LAST.out).text)+'</pre></div>':'')+'</body></html>');
+ w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+(bio?'Ordonnance de biologie':'Ordonnance')+'</title><style>'+css+'</style></head><body><div class="top">'+(logo?'<div>'+logo+'</div>':'')+'<div>'+hl+'</div></div><div class="dt">'+esc(dateLine(P))+'</div><div class="pat"><b>'+esc(pl[0])+'</b><br>'+esc(pl[1])+'</div><h1>'+(bio?'ORDONNANCE DE BIOLOGIE':'ORDONNANCE')+'</h1>'+rxBlocks(body)+'<div class="sig">Signature et cachet du prescripteur</div>'+(cost?'<div class="annex"><h2>Information du patient</h2><p class="s">Estimation du coût et du remboursement. Cette page ne fait pas partie de l\'ordonnance.</p><pre>'+esc(costBlock(P,LAST.out).text)+'</pre></div>':'')+'</body></html>');
  w.document.close();setTimeout(function(){w.focus();w.print();},300);
 }
-function copyRx(btn){
+function copyRx(btn,kind){
  if(!LAST)return;
- var cost=document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
- var txt=prHeaderLines().concat(["",dateLine(LAST.P),""]).concat(patLines(LAST.P)).concat(["","ORDONNANCE",""]).join("\n")+"\n"+document.getElementById("rxText").value+"\n\nSignature et cachet du prescripteur"+(cost?"\n\n----\nInformation du patient, hors ordonnance\n"+costBlock(LAST.P,LAST.out).text:"");
+ var bio=(kind==="bio");
+ var cost=!bio&&document.getElementById("rxCostOn")&&document.getElementById("rxCostOn").checked;
+ var txt=prHeaderLines().concat(["",dateLine(LAST.P),""]).concat(patLines(LAST.P)).concat(["",bio?"ORDONNANCE DE BIOLOGIE":"ORDONNANCE",""]).join("\n")+"\n"+document.getElementById(bio?"bioText":"rxText").value+"\n\nSignature et cachet du prescripteur"+(cost?"\n\n----\nInformation du patient, hors ordonnance\n"+costBlock(LAST.P,LAST.out).text:"");
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt);
  else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
  btn.textContent="Texte copié";setTimeout(function(){btn.textContent="Copier le texte";},1800);
@@ -1415,7 +1506,7 @@ function render(){
   out.ok.forEach(function(e){h+=itemHtml(e,"","ok",P);});
   h+='</details>';
  }
-h+=rxBox(P,out);
+h+=rxBox(P,out)+bioBox(P,out);
  h+='<h3>Rappels de règles</h3><ul class="n">'+out.notes.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
  h+='<div class="btns"><button type="button" class="p" id="copy">Copier le résumé</button><button type="button" id="print">Imprimer</button></div>';
  h+='<p class="foot">Usage réservé aux professionnels de santé. Outil d\'aide fondé uniquement sur le document Calendrier des vaccinations et recommandations vaccinales 2026 (juillet 2026). Il ne remplace pas le jugement clinique ni les résumés des caractéristiques des produits. Certaines situations (immunodépression, plaies, voyages, tensions d\'approvisionnement) sont traitées de façon partielle et renvoient aux chapitres du document.</p>';
@@ -1445,7 +1536,13 @@ h+=rxBox(P,out);
  if(sa_)sa_.onclick=function(){setAll(true);};if(sn_)sn_.onclick=function(){setAll(false);};
  var rc=document.getElementById("rxCopy"),rp=document.getElementById("rxPrint"),rh=document.getElementById("rxHead");
  if(rc)rc.onclick=function(){copyRx(rc);};
- if(rp)rp.onclick=printRx;
+ if(rp)rp.onclick=function(){printRx();};
+ var bp=document.getElementById("bioPrint"),bc=document.getElementById("bioCopy");
+ if(bp)bp.onclick=function(){printRx("bio");};
+ if(bc)bc.onclick=function(){copyRx(bc,"bio");};
+ [].forEach.call(res.querySelectorAll("input.bpick"),function(b){b.onchange=function(){SELB[b.getAttribute("data-k")]=b.checked;var y=window.scrollY;render();window.scrollTo(0,y);};});
+ var btx=document.getElementById("bioText");
+ if(btx){var fitb=function(){btx.style.height="auto";btx.style.height=(btx.scrollHeight+4)+"px";};fitb();btx.oninput=fitb;}
  var rtx=document.getElementById("rxText");
  if(rtx){var fit=function(){rtx.style.height="auto";rtx.style.height=(rtx.scrollHeight+4)+"px";};fit();rtx.oninput=fit;}
  var rpt=document.getElementById("rxPat");
@@ -1461,6 +1558,7 @@ function copySummary(){
  blk("Vaccinations recommandées",o.reco);
  blk("À discuter ou à confirmer",o.disc);
  blk("Contre-indiqué ou à ne pas réaliser",o.ci);
+ if(o.bio.length){L.push("");L.push("Sérologies à prescrire");o.bio.forEach(function(b){L.push("- "+b.l+". "+b.w+" ("+b.r+")");});}
  var txt=L.join("\n");
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){var b=document.getElementById("copy");if(b){b.textContent="Résumé copié";setTimeout(function(){b.textContent="Copier le résumé";},1800);}});}
  else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
@@ -2060,6 +2158,322 @@ document.getElementById("today").value=iso(new Date());
 loadPresc();resetHist();
 syncUI();showStep("patient","fwd");
 document.getElementById("dobT").focus();
+</script>
+<script>
+/* ================= Vaccins du voyageur (module séparé du calendrier) =================
+   Source : HCSP, Recommandations sanitaires aux voyageurs, édition 2026. Version simplifiée. */
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var RG=[
+ {id:"afaus",l:"Afrique australe",c:["Afrique du Sud","Angola","Botswana","Eswatini","Lesotho","Malawi","Mozambique","Namibie","Zambie","Zimbabwe"],hepA:1,typh:1,rab:1,afr:1,bcg:1,dc:"chik+dengue"},
+ {id:"afcen",l:"Afrique centrale",c:["Cameroun","Gabon","Guinée équatoriale","République centrafricaine","République démocratique du Congo","République du Congo","São Tomé-et-Príncipe","Tchad"],hepA:1,typh:1,rab:1,afr:1,bcg:1,dc:"dengue",men:1},
+ {id:"afest",l:"Afrique de l'Est",c:["Burundi","Djibouti","Érythrée","Éthiopie","Kenya","Ouganda","Rwanda","Somalie","Soudan","Soudan du Sud","Tanzanie"],hepA:1,typh:1,rab:1,afr:1,bcg:1,dc:"dengue",men:1},
+ {id:"afoue",l:"Afrique de l'Ouest",c:["Bénin","Burkina Faso","Cap-Vert","Côte d'Ivoire","Gambie","Ghana","Guinée","Guinée-Bissau","Liberia","Mali","Mauritanie","Niger","Nigeria","Sénégal","Sierra Leone","Togo"],hepA:1,typh:1,rab:1,afr:1,bcg:1,dc:"dengue",men:1},
+ {id:"afnor",l:"Afrique du Nord",c:["Algérie","Égypte","Libye","Maroc","Sahara occidental","Tunisie"],hepA:1,typh:1,rab:1,afr:1,bcg:1},
+ {id:"amnor",l:"Amérique du Nord",c:["États-Unis","Canada"],nord:1},
+ {id:"mexca",l:"Mexique et Amérique centrale",c:["Mexique","Belize","Costa Rica","Guatemala","Honduras","Nicaragua","Panama","Salvador"],hepA:1,rab:1,dc:"chik+dengue"},
+ {id:"amsud",l:"Amérique du Sud",c:["Argentine","Bolivie","Brésil","Chili","Colombie","Équateur","Guyana","Guyane française","Paraguay","Pérou","Suriname","Uruguay","Venezuela"],hepA:1,rab:1,dc:"chik+dengue"},
+ {id:"carai",l:"Caraïbes",c:["Bahamas","Barbade","Cuba","Dominique","Grenade","Guadeloupe","Haïti","Jamaïque","Martinique","République dominicaine","Saint-Barthélemy","Sainte-Lucie","Saint-Martin"],hepA:1,rabC:["Cuba","Dominique","Grenade"],dc:"chik+dengue"},
+ {id:"asese",l:"Asie du Sud-Est",c:["Brunei","Cambodge","Indonésie","Laos","Malaisie","Myanmar","Philippines","Singapour","Thaïlande","Timor-Leste","Vietnam"],hepA:1,typh:1,rab:1,je:1,bcg:1,dc:"dengue"},
+ {id:"indien",l:"Sous-continent indien",c:["Bangladesh","Bhoutan","Inde","Maldives","Népal","Pakistan","Sri Lanka"],hepA:1,typh:1,rab:1,je:1,bcg:1,dc:"chik+dengue"},
+ {id:"oceani",l:"Océan Indien",c:["Comores","La Réunion","Madagascar","Maurice et Rodrigues","Mayotte","Seychelles"],hepA:1,typh:1,rabC:["Comores","Madagascar"],bcgC:["Comores","Madagascar"],dc:"chik+dengue"},
+ {id:"ocean",l:"Océanie et Polynésie française",c:["Australie","Fidji","Îles Marshall","Îles Salomon","Kiribati","Micronésie","Nauru","Nouvelle-Calédonie","Nouvelle-Zélande","Palaos","Papouasie-Nouvelle-Guinée","Polynésie française","Samoa","Tonga","Tuvalu","Vanuatu"],hepA:1,typh:1,rab:1,jeC:["Australie","Papouasie-Nouvelle-Guinée"],bcgC:["Papouasie-Nouvelle-Guinée","Îles Salomon"],dc:"dengue"}
+];
+/* Fièvre jaune par pays, tableau 15 (annexe 2). A obligatoire pour tous, P obligatoire si provenance ou transit d'un pays à risque, R recommandée, r recommandée pour certaines zones seulement, N ni risque ni exigence */
+var YF={"Afrique du Sud":"P","Angola":"AR","Botswana":"P","Eswatini":"P","Lesotho":"N","Malawi":"P","Mozambique":"P","Namibie":"P","Zambie":"Pr","Zimbabwe":"P",
+"Cameroun":"AR","Gabon":"AR","Guinée équatoriale":"PR","République centrafricaine":"AR","République démocratique du Congo":"AR","République du Congo":"AR","São Tomé-et-Príncipe":"P","Tchad":"Ar",
+"Burundi":"AR","Djibouti":"P","Érythrée":"Pr","Éthiopie":"Pr","Kenya":"Pr","Ouganda":"AR","Rwanda":"P","Somalie":"r","Soudan":"r","Soudan du Sud":"AR","Tanzanie":"P",
+"Bénin":"AR","Burkina Faso":"AR","Cap-Vert":"P","Côte d'Ivoire":"AR","Gambie":"PR","Ghana":"AR","Guinée":"PR","Guinée-Bissau":"AR","Liberia":"PR","Mali":"Ar","Mauritanie":"Pr","Niger":"Ar","Nigeria":"PR","Sénégal":"PR","Sierra Leone":"AR","Togo":"AR",
+"Algérie":"P","Égypte":"P","Libye":"N","Maroc":"N","Sahara occidental":"N","Tunisie":"N","États-Unis":"N","Canada":"N",
+"Mexique":"N","Belize":"N","Costa Rica":"P","Guatemala":"P","Honduras":"P","Nicaragua":"P","Panama":"Pr","Salvador":"P",
+"Argentine":"r","Bolivie":"Pr","Brésil":"r","Chili":"N","Colombie":"Pr","Équateur":"Pr","Guyana":"PR","Guyane française":"AR","Paraguay":"Pr","Pérou":"Pr","Suriname":"PR","Uruguay":"N","Venezuela":"Pr",
+"Bahamas":"P","Barbade":"P","Cuba":"P","Dominique":"P","Grenade":"P","Guadeloupe":"P","Haïti":"P","Jamaïque":"P","Martinique":"P","République dominicaine":"P","Saint-Barthélemy":"P","Sainte-Lucie":"P","Saint-Martin":"P",
+"Brunei":"P","Cambodge":"P","Indonésie":"P","Laos":"N","Malaisie":"P","Myanmar":"P","Philippines":"P","Singapour":"P","Thaïlande":"P","Timor-Leste":"N","Vietnam":"N",
+"Bangladesh":"P","Bhoutan":"N","Inde":"P","Maldives":"P","Népal":"P","Pakistan":"P","Sri Lanka":"P",
+"Comores":"N","La Réunion":"N","Madagascar":"P","Maurice et Rodrigues":"N","Mayotte":"P","Seychelles":"P",
+"Australie":"P","Fidji":"P","Îles Marshall":"N","Îles Salomon":"P","Kiribati":"N","Micronésie":"N","Nauru":"N","Nouvelle-Calédonie":"P","Nouvelle-Zélande":"N","Palaos":"N","Papouasie-Nouvelle-Guinée":"P","Polynésie française":"P","Samoa":"P","Tonga":"N","Tuvalu":"N","Vanuatu":"N"};
+var POLIO=["Pakistan","Angola","Tchad","Nigeria","Somalie"];
+var TB_ALL=["Madagascar","Comores"];
+var TBX={"Tunisie":1};
+var TB_AM=["Bolivie","Brésil","Colombie","Équateur","Guyana","Haïti","Nicaragua","République dominicaine","Panama","Paraguay","Pérou","Salvador","Venezuela"];
+
+function rgOf(id){for(var i=0;i<RG.length;i++)if(RG[i].id===id)return RG[i];return RG[0];}
+function pd(s){if(!s)return null;var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2]);}
+function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(j<10?"0":"")+j;}
+function dayDiff(a,b){return Math.round((b.getTime()-a.getTime())/86400000);}
+function ageMonths(dob,at){var m=(at.getFullYear()-dob.getFullYear())*12+at.getMonth()-dob.getMonth();if(at.getDate()<dob.getDate())m--;return m;}
+function ageTxt(m){return m<24?m+" mois":Math.floor(m/12)+" ans";}
+
+/* -------- Saisie -------- */
+function readT(){
+ var rg=rgOf($("t_rg").value),dob=pd($("t_dob").value),dep=pd($("t_dep").value),now=pd($("t_now").value)||new Date();
+ now=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(!dob||!dep)return null;
+ return {rg:rg,pays:$("t_pays").value,dob:dob,dep:dep,now:now,aM:ageMonths(dob,now),
+  long:$("t_long").checked,rural:$("t_rural").checked,preg:$("t_preg").checked,imm:$("t_imm").checked,epi:$("t_epi").checked,
+  prov:$("t_prov").checked};
+}
+function fillCountries(){
+ var rg=rgOf($("t_rg").value),s=$("t_pays");
+ s.innerHTML=rg.c.map(function(c){return '<option>'+esc(c)+'</option>';}).join("");
+ $("t_prov_wrap").style.display="none";
+}
+
+/* -------- Produits et schémas -------- */
+function opts(ids,aM){return ids.filter(function(i){var c=VDB[i];return !c||!/Non commercialisée/.test(c.c)||ids.length===1;});}
+function tprod(ids){return {o:ids};}
+/* Chaque item : k, g (ind|rec|cas|ci), v, t, r, prods:[{o:[cis], n:nb doses, step:[jours entre doses], need:jours avant le départ, note}] */
+function evalT(T){
+ var L=[],aM=T.aM,aY=Math.floor(aM/12),rg=T.rg,p=T.pays,dayTo=dayDiff(T.now,T.dep);
+ function add(g,v,t,r,pr,x){var o={g:g,v:v,t:t,r:r,prods:pr||null};if(x)for(var k in x)o[k]=x[k];L.push(o);}
+ var zr=(T.rural||T.long);
+ /* 1. Mise à jour du calendrier */
+ add("ind","Mise à jour du calendrier vaccinal","Diphtérie, tétanos, poliomyélite, coqueluche acellulaire"+(aY<=25?", méningocoque ACWY (jusqu'à 25 ans)":"")+", rougeole-oreillons-rubéole"+(aY>=0&&T.dob.getFullYear()>=1980?" (né à partir de 1980)":"")+" et hépatite B. À vérifier et à prescrire dans l'onglet « Calendrier vaccinal ».","Annexe 1, fiche de la région, §1 Vaccinations. Rougeole §1.16.",null,{cal:true});
+ if(aM>=6&&aM<12&&!rg.nord)add("rec","Rougeole, 1 dose précoce de ROR","Nourrisson de 6 à 11 mois voyageant en zone de forte endémicité : 1 dose de ROR avant le départ (prescription compassionnelle de 6 à 8 mois), puis 2 doses selon le calendrier (12 mois, puis 16 à 18 mois).","§1.16 Rougeole.",[{o:["64269668","61896473"],n:1,step:[],need:0,lab:"rougeole, nourrisson de 6 à 11 mois"}]);
+ /* 2. Hépatite A */
+ if(rg.hepA&&aM>=12){
+  var ha=aY<16?["63777215","60152436"]:(aY<18?["62756524","60386414"]:["62756524","60386414","62087670"]);
+  var t="Recommandée à partir de 1 an pour tout séjour dans la région, quelles que soient les conditions.";
+  if(T.dob.getFullYear()<1945)t+=" Né avant 1945 : sérologie hépatite A (IgG) préalable pertinente, ne pas vacciner si positive.";
+  t+=" Schéma à 1 dose utilisable hors AMM chez l'enfant et chez l'adulte de moins de 40 ans, rappel à 6 mois ou plus pour une protection prolongée.";
+  add("rec","Hépatite A",t,"§1.9 Hépatite A. Fiche de la région, « Recommandée ».",[{o:ha,n:1,step:[],need:15,after:{m:6,l:"Rappel (2e dose), à partir de 6 mois après la 1re dose, éventuellement plus tard"},lab:"hépatite A"}],{bio:T.dob.getFullYear()<1945});
+ }
+ /* 3. Fièvre jaune */
+ var y=YF[p]||"N";
+ if(y!=="N"){
+  var A=/A/.test(y),P=/P/.test(y),R=/R/.test(y),r=/r/.test(y),g,tx="";
+  if(A){g="ind";tx="Certificat de vaccination obligatoire à l'entrée pour tous les voyageurs"+(R?", et vaccination recommandée en raison du risque de transmission":"")+".";}
+  else if(R){g="rec";tx="Vaccination recommandée, risque de transmission de la fièvre jaune dans le pays.";}
+  else if(r){g=zr?"rec":"cas";tx="Recommandée pour certaines zones du pays seulement"+(zr?", retenue ici car séjour rural ou de plus d'un mois":", à décider selon la zone exacte de séjour")+".";}
+  else{g="cas";tx="Pas de risque de transmission dans le pays. Certificat obligatoire seulement si le voyageur vient d'un pays à risque ou y a transité (selon les pays, transit de plus de 12 heures ou quelle que soit la durée).";}
+  if(P&&(A||R||r))tx+=" Certificat aussi exigé pour les voyageurs en provenance d'un pays à risque.";
+  tx+=" 1 dose au moins 10 jours avant le départ, certificat international valable à vie.";
+  var ci=false,note="";
+  if(T.imm){g="ci";note=" Contre-indiquée en cas d'immunodépression (vaccin vivant) : certificat de contre-indication à établir si la vaccination est exigée à l'entrée.";}
+  else if(aM<6){g="ci";note=" Contre-indiquée avant 6 mois, déconseillée avant 9 mois.";}
+  else if(aM<9){g="cas";note=" Avant 9 mois, vaccination possible exceptionnellement dès 6 mois, avis spécialisé obligatoire.";}
+  else if(T.preg){if(g!=="ci")g=(g==="ind"?"ind":"cas");note=" Grossesse ou allaitement : à éviter sauf si le voyage est inévitable en zone à risque, avis spécialisé.";}
+  else if(aY>=60)note=" À partir de 60 ans, évaluer le rapport bénéfice risque (risque d'effets indésirables graves plus élevé).";
+  add(g,"Fièvre jaune ("+p+")",tx+note,"Annexe 2, tableau 15. §1.8 Fièvre jaune. Fiche de la région.",g==="ci"?null:[{o:["62102962","68844917"],n:1,step:[],need:10,lab:"fièvre jaune, "+p}]);
+ }
+ /* 4. Typhoïde */
+ if(rg.typh){
+  var gt=(T.long||T.rural)?"rec":"cas";
+  var tt=gt==="rec"?"Recommandée en cas de séjour de plus d'un mois ou de mauvaises conditions d'hygiène.":"Au cas par cas, si les conditions d'hygiène sont précaires. Les mesures d'hygiène (eau, aliments, mains) restent essentielles.";
+  var po=[];if(aM>=24)po.push("68790394");if(aY>=5&&!T.imm)po.push("x:VIVOTIF");
+  if(po.length)add(gt,"Fièvre typhoïde",tt+" Typhim Vi dès 2 ans (1 injection 15 jours avant le départ, revaccination tous les 2 à 3 ans si exposition maintenue). Vivotif dès 5 ans, contre-indiqué en cas d'immunodépression.","§1.12 Fièvre typhoïde. Fiche de la région.",[{o:po,n:1,step:[],need:15,lab:"fièvre typhoïde",viv:true}]);
+  else add("ci","Fièvre typhoïde","Pas de vaccin disponible avant 2 ans.","§1.12 Fièvre typhoïde.",null);
+ }
+ /* 5. Rage */
+ var rab=rg.rab||(rg.rabC&&rg.rabC.indexOf(p)>-1);
+ if(rab){
+  var gr="cas",tr="Au cas par cas.",walk=aM>=12&&aY<15;
+  if(walk||T.rural||T.long){gr="rec";tr="Recommandée, "+(walk?"enfant en âge de marcher (risque de morsure ou de contact passé inaperçu)":(T.rural?"séjour en milieu rural ou éloigné des villes principales, prise en charge rapide difficile":"séjour prolongé avec risque de contact avec des animaux"))+".";}
+  var rst=T.imm?[7,14]:[7];
+  add(gr,"Rage, préexposition",tr+(T.imm?" Immunodéprimé : 3 doses à J0, J7 et J21 ou J28, avis spécialisé conseillé.":" 2 doses à J0 et J7, pas de rappel prévu pour le voyageur.")+" Toute exposition suspecte impose lavage de la plaie 15 minutes et consultation immédiate pour traitement post-exposition.","§1.15 Rage. Fiche de la région.",[{o:["66800338","67718545"],n:T.imm?3:2,step:rst,need:T.imm?21:7,lab:"rage, préexposition"}]);
+ }
+ /* 6. Encéphalite japonaise */
+ var je=rg.je||(rg.jeC&&rg.jeC.indexOf(p)>-1);
+ if(je&&aM>=2){
+  var acc=(aY>=18&&aY<=65&&dayTo<35);
+  var gj=zr?"rec":"cas";
+  add(gj,"Encéphalite japonaise (Ixiaro)",(zr?"Recommandée selon les circonstances, séjour rural ou de plus d'un mois.":"Au cas par cas, selon la destination et les circonstances (zone rurale, rizières, élevage porcin, saison des pluies).")+" Vérifier la zone de séjour dans le tableau 2. "+(acc?"Départ proche : schéma accéléré J0 et J7 (18 à 65 ans).":"2 doses à J0 et J28"+(aM<36?" (demi-dose de 0,25 mL avant 3 ans)":"")+", rappel après 12 mois ou plus si exposition continue.")+(T.preg?" Grossesse : données de pharmacovigilance rassurantes.":""),"§1.5 Encéphalite japonaise et tableau 2. Fiche de la région.",[{o:["62816512"],n:2,step:[acc?7:28],need:acc?7:28,lab:"encéphalite japonaise"}]);
+ }
+ /* 7. Dengue et chikungunya */
+ if(rg.dc){
+  var dg=/dengue/.test(rg.dc),ch=/chik/.test(rg.dc);
+  if(dg&&aY>=6){
+   var gd=T.epi?"rec":(T.long?"cas":null);
+   if(gd){
+    var cid=T.imm||T.preg;
+    add(cid?"ci":gd,"Dengue (Qdenga)",cid?"Contre-indiqué en cas d'immunodépression, de grossesse ou d'allaitement (vaccin vivant atténué).":(gd==="rec"?"Recommandé, épidémie en cours dans la zone de séjour.":"Au cas par cas, séjour de plus d'un mois dans une zone où l'incidence dépasse 100 pour 100 000.")+" À partir de 6 ans, 2 doses par voie sous-cutanée à 3 mois d'intervalle. Si le départ est proche, 1 dose au moins 2 semaines avant le départ.","§1.4 Dengue. Fiche de la région.",cid?null:[{o:["69091949"],n:2,step:[90],need:14,lab:"dengue",min1:true}]);
+   }
+  }
+  if(ch&&aY>=12){
+   var gc=T.epi?"rec":(T.long?"cas":null);
+   if(gc){
+    var old=(aY>=65||T.imm),ids=old?["67392551"]:["67395234","67392551"];
+    if(T.preg)add("cas","Chikungunya","Grossesse : Ixchiq non recommandé, avis spécialisé avant toute vaccination.","§1.1 Chikungunya.",null);
+    else add(gc,"Chikungunya",(gc==="rec"?"Recommandé, épidémie en cours dans la zone de séjour.":"Au cas par cas, séjour de plus d'un mois en zone endémique.")+(old?" Ixchiq non recommandé après 65 ans et contre-indiqué en cas d'immunodépression : Vimkunya.":" Ixchiq ou Vimkunya selon l'âge et les comorbidités.")+" 1 dose plus de 14 jours avant l'exposition.","§1.1 Chikungunya. Fiche de la région.",[{o:ids,n:1,step:[],need:14,lab:"chikungunya"}]);
+   }
+  }
+ }
+ /* 8. Méningocoque ACWY, ceinture africaine */
+ if(rg.men&&aM>=6){
+  var gm=T.long?"rec":"cas";
+  var mid=aM>=24?["69241562","63064137","68046787"]:(aM>=12?["69241562","63064137"]:["69241562"]);
+  add(gm,"Méningocoque ACWY, ceinture de la méningite",(gm==="rec"?"Recommandée, séjour prolongé en contact étroit avec la population en saison sèche (habituellement hiver et printemps).":"Au cas par cas : recommandée en saison sèche (hiver et printemps) dans les zones de savane et du Sahel, du Sénégal à l'Éthiopie, si contact étroit et prolongé avec la population locale.")+" Vaccin conjugué tétravalent, 1 dose.","§1.11 Méningocoque. Pèlerinages à La Mecque : vaccination ACWY obligatoire, non couverte par cet outil.",[{o:mid,n:1,step:[],need:10,lab:"méningocoque ACWY"}]);
+ }
+ /* 9. Poliomyélite */
+ if(POLIO.indexOf(p)>-1&&T.long){
+  add("rec","Poliomyélite, dose de rappel","Pays où circule un poliovirus. Séjour de 4 semaines ou plus : 1 dose de vaccin inactivé dans un délai de 4 semaines à 12 mois avant le départ, avec certificat international de vaccination. Liste des pays révisée tous les 3 mois par l'OMS, à vérifier.","§1.14 Poliomyélite.",[{o:["67619892","62404793"],n:1,step:[],need:28,lab:"poliomyélite, rappel avant séjour",polio:true}]);
+ }
+ /* 10. BCG */
+ var tb=(rg.bcg&&!TBX[p])||(rg.bcgC&&rg.bcgC.indexOf(p)>-1)||(rg.id==="amsud"||rg.id==="mexca"||rg.id==="carai")&&TB_AM.indexOf(p)>-1;
+ if(tb&&aY<15&&T.long&&!T.imm){
+  add("cas","BCG","Enfant de moins de 15 ans, séjour de plus d'un mois dans un pays à forte incidence de tuberculose (priorité aux moins de 5 ans). IDR préalable à partir de 6 ans ou si séjour antérieur de plus d'un mois en zone à forte incidence. À administrer 6 à 8 semaines avant le départ, aucune autre vaccination dans le même bras pendant 3 mois.","§1.17 Tuberculose.",[{o:["61077869"],n:1,step:[],need:42,lab:"tuberculose, BCG"}]);
+ }
+ /* Mentions sans item */
+ return L;
+}
+
+/* -------- Calcul des dates -------- */
+function addDays(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x;}
+function addMon(d,m){var x=new Date(d.getTime()),j=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<j)x.setDate(0);return x;}
+function dstr(d){return d.toLocaleDateString("fr-FR");}
+function planT(T,pr){
+ var L=[],cur=T.now,late=false,tot=pr.n;
+ L.push({n:1,d:cur});
+ for(var i=0;i<pr.step.length;i++){cur=addDays(cur,pr.step[i]);L.push({n:i+2,d:cur});}
+ var last=L[L.length-1].d,dep=T.dep;
+ var lim=pr.polio?null:addDays(dep,-(pr.min1?pr.need:pr.need));
+ var out={list:L,warn:[]};
+ if(pr.polio){var g=dayDiff(T.now,dep);if(g<28)out.warn.push("Délai inférieur à 4 semaines avant le départ, dose à administrer dès que possible.");}
+ else if(pr.min1){ if(dayDiff(L[0].d,dep)<pr.need)out.warn.push("Départ dans moins de 2 semaines, protection non assurée avant le départ.");out.warn.push("2e dose à prévoir 3 mois après la 1re, éventuellement après le retour.");out.late2=true;}
+ else if(pr.after){ if(dayDiff(L[0].d,dep)<pr.need)out.warn.push("Délai idéal de "+pr.need+" jours avant le départ non respecté, vacciner dès que possible.");}
+ else {
+  var gap=dayDiff(last,dep);
+  if(gap<pr.need&&L.length===1)out.warn.push("Délai idéal de "+pr.need+" jours avant le départ non respecté, vacciner dès que possible.");
+  else if(L.length>1&&dayDiff(L[L.length-1].d,dep)<0)out.warn.push("Le schéma complet ne peut pas être terminé avant le départ, voir avec le prescripteur (schéma accéléré, ou compléter pendant le séjour).");
+  else if(L.length>1&&dayDiff(L[0].d,dep)<pr.need)out.warn.push("Schéma incomplet ou protection partielle à la date du départ, délai conseillé de "+pr.need+" jours entre la 1re dose et le départ.");
+ }
+ return out;
+}
+
+/* -------- Ordonnance -------- */
+var SELT={},PSELT={},LAST=null;
+function isSelT(it){var k=it.v;return SELT[k]===undefined?(it.g==="ind"||it.g==="rec")&&!it.cal:SELT[k];}
+function prodName(id){var c=VDB[id];return c?vShort(c):id.replace(/^x:/,"");}
+function optNm(id){var c=VDB[id];if(!c)return id.replace(/^x:/,"")+" (hors base fournie)";return vBrand(c)+(/Non/.test(c.c)?" (non commercialisé)":"");}
+function chosen(it,i){var pr=it.prods[i],key=it.v+"#"+i,s=PSELT[key];if(!s||pr.o.indexOf(s)<0)s=pr.o[0];return s;}
+function partText(T,it,pr,i,n){
+ var id=chosen(it,i),c=VDB[id]||null,pl=planT(T,pr),s=[],pre=c?vPres(c):null;
+ s.push(n+". "+(c?vShort(c):id.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)"));
+ s.push("   Indication, "+it.v.replace(/\s*\([^)]*\)\s*$/,"")+", voyage, destination "+T.pays+".");
+ var dose;
+ if(id==="x:VIVOTIF")dose="1 gélule orale à J1, J3 et J5, à jeun avec de l'eau à moins de 37 °C, la 1re 15 jours avant le départ";
+ else if(id==="68790394")dose="1 injection";
+ else if(id==="66974680")dose="2 doses orales J0 et J7";
+ else dose=c?vDose(c)+" par injection, "+vVoie(c):"selon le résumé des caractéristiques du produit";
+ s.push("   Posologie, "+dose+".");
+ if(id==="x:VIVOTIF"){
+  var d0=T.now;s.push("   Gélule 1, le "+dstr(d0));s.push("   Gélule 2, le "+dstr(addDays(d0,2)));s.push("   Gélule 3, le "+dstr(addDays(d0,4)));
+  if(dayDiff(d0,T.dep)<15)s.push("   Délai idéal de 15 jours avant le départ non respecté.");
+ } else {
+  pl.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0?", le ":", à partir du ")+dstr(x.d));});
+  if(pr.after){var rd=addMon(pl.list[0].d,pr.after.m);s.push("   "+pr.after.l+", à partir du "+dstr(rd)+".");}
+  pl.warn.forEach(function(w){s.push("   "+w);});
+ }
+ if(pr.polio)s.push("   Certificat international de vaccination à délivrer.");
+ if(it.v.indexOf("Fièvre jaune")===0)s.push("   Certificat international de vaccination à établir (valable à vie).");
+ if(pre){var q=(id==="x:VIVOTIF")?1:pl.list.length+(pr.after?1:0);if(pr.min1)q=2;s.push("   À délivrer, "+q+" x "+pre.l+(pre.cip?" (CIP "+pre.cip+")":"")+".");}
+ else if(c)s.push("   Présentation non référencée en pharmacie de ville dans la base fournie, circuit de dispensation à vérifier.");
+ if(c&&/Non/.test(c.c))s.push("   Produit déclaré non commercialisé dans la base du médicament, vérifier la disponibilité.");
+ return s.join("\n");
+}
+function buildT(T,L){
+ var out=[],n=1;
+ L.forEach(function(it){
+  if(!it.prods||!isSelT(it))return;
+  it.prods.forEach(function(pr,i){out.push(partText(T,it,pr,i,n));out.push("");n++;});
+ });
+ if(n===1)out.push("Aucun vaccin sélectionné.");
+ return out.join("\n").replace(/\n+$/,"");
+}
+function prodTableT(T,L){
+ var rows=[];
+ L.forEach(function(it){if(!it.prods||!isSelT(it))return;
+  it.prods.forEach(function(pr,i){
+   if(pr.o.length<2)return;
+   rows.push('<tr><td>'+esc(it.v)+'</td><td><select class="tpsel" data-k="'+esc(it.v+"#"+i)+'">'+pr.o.map(function(id){return '<option value="'+esc(id)+'"'+(id===chosen(it,i)?" selected":"")+'>'+esc(optNm(id))+'</option>';}).join("")+'</select></td></tr>');
+  });
+ });
+ return rows.length?'<table class="cost prod"><thead><tr><th>Vaccin</th><th>Produit prescrit</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>':"";
+}
+function patL(T){var nm=$("t_name").value.trim();return ["Patient"+(nm?" "+nm:" ..............................................."),"Né(e) le "+dstr(T.dob)+" ("+ageTxt(T.aM)+")"];}
+function dateL(T){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+dstr(T.now);}
+var GL=[["ind","Indispensable"],["rec","Recommandé"],["cas","Au cas par cas"],["ci","Contre-indiqué ou non réalisable"]];
+function renderT(){
+ var box=$("t_res"),T=readT();
+ if(!T){box.innerHTML='<p class="empty">Saisir la date de naissance et la date de départ pour afficher les vaccins du voyageur.</p>';LAST=null;return;}
+ if(T.aM<0){box.innerHTML='<p class="empty">La date de naissance est postérieure à la consultation.</p>';LAST=null;return;}
+ if(dayDiff(T.now,T.dep)<0){box.innerHTML='<p class="empty">La date de départ est antérieure à la consultation.</p>';LAST=null;return;}
+ var L=evalT(T);LAST={T:T,L:L};
+ var gap=dayDiff(T.now,T.dep);
+ var h='<h2>Vaccins du voyageur</h2><div class="pills"><span class="pill">'+esc(ageTxt(T.aM))+'</span><span class="pill">'+esc(T.rg.l)+'</span><span class="pill">'+esc(T.pays)+'</span><span class="pill">Départ le '+dstr(T.dep)+' (dans '+gap+' jour'+(gap>1?"s":"")+')</span>'+(T.long?'<span class="pill">Séjour de plus d\'un mois</span>':'')+(T.rural?'<span class="pill">Nuit en zone rurale</span>':'')+(T.preg?'<span class="pill">Grossesse ou allaitement</span>':'')+(T.imm?'<span class="pill">Immunodépression</span>':'')+(T.epi?'<span class="pill">Épidémie en cours</span>':'')+'</div>';
+ if(gap<15)h+='<div class="alert">Départ dans moins de 15 jours. Le schéma vaccinal est idéalement terminé 10 à 15 jours avant le départ, les dates ci-dessous sont calculées au plus tôt à partir de la consultation.</div>';
+ if(T.rg.nord)h+='<div class="alert">Amérique du Nord : pas de vaccination spécifique au voyage en dehors de la mise à jour du calendrier. Immunité contre la rougeole essentielle (épidémie en cours aux États-Unis) : 1 dose de ROR pour les personnes nées après 1980 sans 2 doses certaines ni antécédent de rougeole.</div>';
+ GL.forEach(function(g){
+  var list=L.filter(function(x){return x.g===g[0];});
+  if(g[0]==="ci"&&!list.length)return;
+  h+='<h3 class="cat k-'+(g[0]==="ind"||g[0]==="rec"?"reco":(g[0]==="cas"?"disc":"ci"))+'"><b>'+g[1]+'</b><span>'+list.length+'</span></h3>';
+  if(!list.length){h+='<p class="empty">Aucun.</p>';return;}
+  list.forEach(function(it){
+   var cls=g[0]==="ind"||g[0]==="rec"?"reco":(g[0]==="cas"?"disc":"ci");
+   var box=(it.prods)?'<input type="checkbox" class="tpick" data-k="'+esc(it.v)+'"'+(isSelT(it)?" checked":"")+' title="Inclure dans l\'ordonnance">':"";
+   h+='<div class="item k-'+cls+'"><div class="v">'+box+'<span>'+esc(it.v)+'</span></div><div class="t">'+esc(it.t)+(it.bio?'<div class="rx">Sérologie hépatite A (IgG) à discuter avant de vacciner.</div>':'')+'<div class="r">'+esc(it.r)+'</div></div></div>';
+  });
+ });
+ h+='<details class="k-ok" style="margin-top:14px"><summary>Non retenus dans cette version simplifiée</summary><ul class="n"><li>Choléra : généralement non recommandé pour les voyageurs, avis spécialisé en cas de zone épidémique ou de mission auprès de malades.</li><li>Encéphalite à tiques, leptospirose, mpox, pèlerinages : voir le document HCSP.</li><li>Paludisme : chimioprophylaxie et protection antivectorielle, hors vaccination.</li></ul></details>';
+ /* ordonnance */
+ var hasP=L.some(function(x){return x.prods;});
+ var Lh=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
+ var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(Lh.length?Lh.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné, à saisir dans l\'onglet Calendrier vaccinal, étape « Prescripteur »</span>')+'</div></div>';
+ var pl=patL(T);
+ h+='<div class="rxbox"><h3>Ordonnance de vaccins du voyageur</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Les dates sont calculées à partir de la consultation et du départ. Le texte reste modifiable avant copie ou impression.</p>'+prodTableT(T,L)+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateL(T))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE</div><textarea id="t_rx">'+esc(buildT(T,L))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="t_print">Imprimer l\'ordonnance</button><button type="button" id="t_copy">Copier le texte</button></div></div>';
+ h+='<p class="foot">Usage réservé aux professionnels de santé. Outil d\'aide fondé sur les « Recommandations sanitaires aux voyageurs » du HCSP, édition 2026, en version simplifiée pour un séjour conventionnel. Usage réservé aux professionnels de santé. Il ne remplace ni l\'avis d\'un centre de vaccinations internationales ni le jugement du prescripteur.</p>';
+ box.innerHTML=h;
+ var ta=$("t_rx");if(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px";}
+ Array.prototype.forEach.call(box.querySelectorAll(".tpick"),function(el){el.onchange=function(){SELT[el.getAttribute("data-k")]=el.checked;renderT();};});
+ Array.prototype.forEach.call(box.querySelectorAll(".tpsel"),function(el){el.onchange=function(){PSELT[el.getAttribute("data-k")]=el.value;renderT();};});
+ var pb=$("t_print"),cb=$("t_copy");
+ if(pb)pb.onclick=printT;if(cb)cb.onclick=function(){copyT(cb);};
+}
+function blocksT(body){
+ return body.split(/\n\s*\n/).map(function(b){return b.replace(/\s+$/,"");}).filter(function(b){return b.trim();}).map(function(b){
+  var ls=b.split("\n"),t=ls.shift();
+  return '<div class="it"><div class="t">'+esc(t)+'</div>'+(ls.length?'<pre>'+esc(ls.join("\n"))+'</pre>':'')+'</div>';
+ }).join("");
+}
+function printT(){
+ if(!LAST)return;
+ var T=LAST.T,body=$("t_rx").value,pl=patL(T),L=prHeaderLines();
+ var hl=L.map(function(l,i){return i===0?'<div class="n">'+esc(l)+'</div>':'<div>'+esc(l)+'</div>';}).join("");
+ var logo=(PR.logo&&/^data:image\//.test(PR.logo))?'<img src="'+PR.logo+'" alt="">':'';
+ var css='@page{size:A4;margin:15mm 16mm}*{box-sizing:border-box}body{font:11.5pt/1.5 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;gap:16px;align-items:flex-start;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:70px;max-width:200px;display:block}.top .n{font-size:13pt;font-weight:700}.top div{font-size:10.5pt;line-height:1.45}.dt{text-align:right;margin:14px 0 10px;font-size:11pt}.pat{border:1px solid #000;padding:8px 12px;margin:0 0 18px;font-size:11pt;line-height:1.6}h1{font-size:12pt;letter-spacing:.18em;text-align:center;margin:6px 0 16px;font-weight:700}.it{margin:0 0 14px;break-inside:avoid}.it .t{font-weight:700;font-size:11.5pt}.it pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:2px 0 0}.sig{margin-top:44px;margin-left:auto;width:230px;border-top:1px solid #000;padding-top:4px;font-size:10pt;text-align:center}';
+ var w=window.open("","_blank");if(!w)return;
+ w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ordonnance</title><style>'+css+'</style></head><body><div class="top">'+(logo?'<div>'+logo+'</div>':'')+'<div>'+hl+'</div></div><div class="dt">'+esc(dateL(T))+'</div><div class="pat"><b>'+esc(pl[0])+'</b><br>'+esc(pl[1])+'</div><h1>ORDONNANCE</h1>'+blocksT(body)+'<div class="sig">Signature et cachet du prescripteur</div></body></html>');
+ w.document.close();setTimeout(function(){w.focus();w.print();},300);
+}
+function copyT(btn){
+ if(!LAST)return;
+ var txt=prHeaderLines().concat(["",dateL(LAST.T),""]).concat(patL(LAST.T)).concat(["","ORDONNANCE",""]).join("\n")+"\n"+$("t_rx").value+"\n\nSignature et cachet du prescripteur";
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt);
+ else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
+ btn.textContent="Texte copié";setTimeout(function(){btn.textContent="Copier le texte";},1800);
+}
+
+/* -------- Onglets et initialisation -------- */
+function tab(which){
+ var trip=(which==="trip");
+ $("tabCal").classList.toggle("on",!trip);$("tabTrip").classList.toggle("on",trip);
+ $("tabCal").setAttribute("aria-selected",!trip);$("tabTrip").setAttribute("aria-selected",trip);
+ $("viewTrip").style.display=trip?"block":"none";
+ var v=(typeof VIEW!=="undefined"&&VIEW==="res")?"viewRes":"viewForm";
+ $("viewForm").style.display=trip?"none":"";$("viewRes").style.display=trip?"none":"";
+ if(trip)renderT();
+ try{window.scrollTo(0,0);}catch(e){}
+}
+$("tabCal").onclick=function(){tab("cal");};$("tabTrip").onclick=function(){tab("trip");};
+var rs=$("t_rg");rs.innerHTML=RG.map(function(r){return '<option value="'+r.id+'">'+esc(r.l)+'</option>';}).join("");
+fillCountries();
+rs.onchange=function(){fillCountries();renderT();};
+["t_pays","t_dob","t_dep","t_now","t_long","t_rural","t_preg","t_imm","t_epi"].forEach(function(id){$(id).addEventListener("change",function(){SELT={};PSELT={};renderT();});$(id).addEventListener("input",function(){if($(id).type==="date")renderT();});});
+$("t_name").addEventListener("input",function(){if(LAST)renderT();});
+$("t_now").value=iso(new Date());
+$("t_reset").onclick=function(){["t_dob","t_dep","t_name"].forEach(function(i){$(i).value="";});["t_long","t_rural","t_preg","t_imm","t_epi"].forEach(function(i){$(i).checked=false;});SELT={};PSELT={};renderT();};
+})();
 </script>
 </body>
 </html>
