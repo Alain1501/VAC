@@ -1361,6 +1361,14 @@ function hshBlock(P,out){
 
 /* ---------- Coût et remboursement (estimation indicative) ---------- */
 var COV={t:"ro",mut:false,ald:false};
+
+/* Prix complétés pour les produits sans prix dans la base fournie (non remboursables à prix libre ou prix absent). Tarifs publics de centres de vaccination, par dose, à titre indicatif. */
+var SRC_P="grille tarifaire 2026 de l'Institut Pasteur (centre médical)",SRC_S="liste des prix des vaccins au 01/01/2026 du CHRU de Strasbourg";
+var XP={"62102962":[84,0,SRC_P],"68844917":[84,0,SRC_P],"68790394":[62,0,SRC_P],"66800338":[75,0,SRC_P],"67718545":[75,0,SRC_P],
+"62816512":[115,null,SRC_P],"69091949":[120,null,SRC_P],"67395234":[180,null,SRC_P],"67392551":[180,null,SRC_P],
+"61077869":[10.12,65,SRC_S],"66974680":[65,null,SRC_S],"65991659":[70,null,SRC_P],"64175998":[157,null,SRC_P],
+"61440306":[67,null,SRC_P],"69663909":[67,null,SRC_P],"69431992":[67,null,SRC_P]};
+Object.keys(XP).forEach(function(k){var c=VDB[k];if(!c)return;var x=XP[k];c.p.forEach(function(q){if(q.ttc===null){q.ttc=x[0];q.t=x[1]===null?"":(x[1]+" %");q.i="";q.s=x[2];}});});
 var PRICE_SRC="Base de données publique des médicaments, fichiers CIS_bdpm, CIS_COMPO_bdpm et CIS_CIP_bdpm fournis le 27/11/2026";
 var HONO=1.02;
 function eur(x){return x.toFixed(2).replace(".",",")+" €";}
@@ -1535,7 +1543,7 @@ function render(){
 h+=rxBox(P,out)+bioBox(P,out);
  h+='<h3>Rappels de règles</h3><ul class="n">'+out.notes.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
  h+='<div class="btns"><button type="button" class="p" id="copy">Copier le résumé</button><button type="button" id="print">Imprimer</button></div>';
- h+='<p class="foot">Usage réservé aux professionnels de santé. Outil d\'aide fondé uniquement sur le document Calendrier des vaccinations et recommandations vaccinales 2026 (juillet 2026). Il ne remplace pas le jugement clinique ni les résumés des caractéristiques des produits. Certaines situations (immunodépression, plaies, voyages, tensions d\'approvisionnement) sont traitées de façon partielle et renvoient aux chapitres du document.</p>';
+ h+='<p class="foot">Outil d\'aide fondé uniquement sur le document Calendrier des vaccinations et recommandations vaccinales 2026 (juillet 2026). Il ne remplace pas le jugement clinique ni les résumés des caractéristiques des produits. Certaines situations (immunodépression, plaies, voyages, tensions d\'approvisionnement) sont traitées de façon partielle et renvoient aux chapitres du document.</p>';
  res.innerHTML=h;PREV=NEXT;
  var c1=document.getElementById("copy"),p1=document.getElementById("print");
  if(c1)c1.onclick=copySummary;
@@ -2394,7 +2402,56 @@ function planT(T,pr){
 }
 
 /* -------- Ordonnance -------- */
-var SELT={},PSELT={},LAST=null;
+var SELT={},PSELT={},LAST=null,COSTON=true;
+/* -------- Coût des vaccins du voyageur -------- */
+var LASTCOST=null;
+/* Prix de produits absents de la base fournie, à vérifier : renseignés dans XPRICE */
+var XPRICE={"x:VIVOTIF":{ttc:60,t:"",s:SRC_S}};
+function costT(T,L){
+ var rows=[],tot=0,sum=0,unk=0,nr=0,cond=false,hasX=false,srcs={};
+ L.forEach(function(it){
+  if(!it.prods||!isSelT(it))return;
+  it.prods.forEach(function(pr,i){
+   var id=chosen(it,i),c=VDB[id]||null,pre=c?vPres(c):null,pl=planT(T,pr),q=(id==="x:VIVOTIF")?1:pl.list.length+(pr.after?1:0);
+   var nm=c?vBrand(c):id.replace(/^x:/,""),xp=XPRICE[id]||null;
+   if(xp&&(!pre||pre.ttc===null))pre={ttc:xp.ttc,t:xp.t,i:false};
+   if(!pre||pre.ttc===null){unk++;rows.push({v:it.v,n:nm,q:q,ttc:null,rate:null,tot:null,rest:null});return;}
+   var rate=vRate(pre);if(xp&&xp.rate!==undefined&&rate===null)rate=xp.rate;
+   var rest=resteOf(COV.t,COV.mut,pre.ttc,rate);
+   if(pre.i)cond=true;if(rate===0)nr++;
+   tot+=pre.ttc*q;if(rest!==null)sum+=rest*q;else unk++;
+   rows.push({v:it.v,n:nm,q:q,ttc:pre.ttc,rate:rate,tot:pre.ttc*q,rest:rest===null?null:rest*q,x:!!(xp||pre.s)});if(xp||pre.s){hasX=true;srcs[(xp&&xp.s)||pre.s]=1;}
+  });
+ });
+ var rl=function(r){return r.rate===null?"tarif non intégré":(r.rate===0?"non remboursé":r.rate+" %");};
+ var T2=[];T2.push("Estimation du coût du schéma complet, indicative");
+ T2.push("Couverture : "+COVLAB[COV.t]+(COV.t==="ro"?(COV.mut?", avec mutuelle":", sans mutuelle"):"")+(COV.ald?", ALD ou grossesse à partir du 6e mois":""));
+ rows.forEach(function(r){T2.push("- "+r.v+" ("+r.n+") : "+r.q+" x "+(r.ttc===null?"prix non intégré":eur(r.ttc))+(r.ttc===null?"":" = "+eur(r.tot))+", taux "+rl(r)+(r.rest===null?"":", reste à charge estimé "+eur(r.rest)));});
+ if(rows.length)T2.push("Total estimé du schéma"+(unk?" (partiel, "+unk+" ligne"+(unk>1?"s":"")+" sans prix intégré)":"")+", prix "+eur(tot)+", reste à charge "+eur(sum));
+ var N=[];
+ N.push("Le prix indiqué est celui d'une dose du produit de référence cité, multiplié par le nombre de doses du schéma ci-dessus. Les autres produits équivalents peuvent différer.");
+ if(hasX)N.push("Pour les vaccins à prix libre ou absents de la base du médicament, le prix est un tarif public de centre de vaccination, par dose : "+Object.keys(srcs).join(" ; ")+". Prix à confirmer auprès de la pharmacie ou du centre. Le taux de remboursement non retrouvé dans les sources est indiqué comme à vérifier.");
+ if(COV.t==="ro")N.push(COV.mut?"Le ticket modérateur est supposé pris en charge par la mutuelle selon le contrat (non garanti, à vérifier). Un vaccin non remboursé reste à la charge du patient sauf forfait vaccins prévu par la mutuelle.":"Sans mutuelle, le ticket modérateur reste à la charge du patient.");
+ if(COV.t==="css")N.push("La C2S prend en charge le ticket modérateur des vaccins remboursables. Elle ne couvre pas un vaccin non remboursé.");
+ if(COV.t==="ame")N.push("L'AME prend en charge les soins remboursables dans la limite des tarifs de l'Assurance Maladie. Elle ne couvre pas un vaccin non remboursé.");
+ if(COV.t==="ue")N.push("La CEAM couvre les soins devenus nécessaires pendant un séjour temporaire. Une vaccination programmée n'en relève généralement pas, avance totale des frais.");
+ if(COV.t==="none")N.push("Sans couverture, la totalité du prix est à régler. Orienter vers la PASS, la PUMa ou l'AME selon la situation.");
+ if(nr)N.push("Plusieurs vaccins du voyageur ne sont pas remboursés par l'Assurance Maladie : le prix complet est alors à la charge du patient. Certains centres de vaccinations internationales pratiquent des tarifs différents de ceux d'une pharmacie.");
+ if(cond)N.push("Pour certains produits (hépatite A, par exemple), la base du médicament limite le remboursement à des indications précises. Si l'indication n'est pas remplie, le vaccin n'est pas remboursé.");
+ N.push("Source des prix et des taux : "+PRICE_SRC+". Les tarifs évoluent, vérifier auprès de la pharmacie.");
+ T2.push("");N.forEach(function(n){T2.push(n);});
+ var sel='<div class="covbar"><label>Couverture<select id="covT2">'+Object.keys(COVLAB).map(function(k){return '<option value="'+k+'"'+(COV.t===k?" selected":"")+'>'+esc(COVLAB[k])+'</option>';}).join("")+'</select></label><label class="chk"><input type="checkbox" id="covM2"'+(COV.mut?" checked":"")+(COV.t!=="ro"?" disabled":"")+'> Mutuelle</label><label class="chk"><input type="checkbox" id="covA2"'+(COV.ald?" checked":"")+'> ALD ou grossesse (6e mois et plus)</label></div>';
+ var H='<div class="costbox"><h4>Coût et remboursement du schéma</h4>'+sel;
+ if(!rows.length)H+='<p class="note">Aucun vaccin sélectionné.</p>';
+ else{
+  H+='<table class="cost"><thead><tr><th>Vaccin</th><th>Doses</th><th>Prix total</th><th>Taux</th><th>Reste à charge</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r.v)+'<small>'+esc(r.n)+'</small></td><td>'+r.q+'</td><td>'+(r.ttc===null?"non intégré":eur(r.tot))+'</td><td>'+esc(rl(r))+'</td><td>'+(r.rest===null?"à vérifier":eur(r.rest))+'</td></tr>';}).join("")+'</tbody></table>';
+  H+='<p class="note"><b>Total estimé du schéma : prix '+eur(tot)+', reste à charge '+eur(sum)+'</b>'+(unk?" (partiel, "+unk+" ligne"+(unk>1?"s":"")+" sans prix intégré)":"")+'</p>';
+ }
+ N.forEach(function(n){H+='<p class="note">'+esc(n)+'</p>';});
+ H+='</div>';
+ return {html:H,text:T2.join("\n")};
+}
+
 function isSelT(it){var k=it.v;return SELT[k]===undefined?(it.g==="ind"||it.g==="rec")&&!it.cal:SELT[k];}
 function prodName(id){var c=VDB[id];return c?vShort(c):id.replace(/^x:/,"");}
 function optNm(id){var c=VDB[id];if(!c)return id.replace(/^x:/,"")+" (hors base fournie)";return vBrand(c)+(/Non/.test(c.c)?" (non commercialisé)":"");}
@@ -2473,12 +2530,19 @@ function renderT(){
  var Lh=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
  var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(Lh.length?Lh.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné, à saisir dans l\'onglet Calendrier vaccinal, étape « Prescripteur »</span>')+'</div></div>';
  var pl=patL(T);
- h+='<div class="rxbox"><h3>Ordonnance de vaccins du voyageur</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Les dates sont calculées à partir de la consultation et du départ. Le texte reste modifiable avant copie ou impression.</p>'+prodTableT(T,L)+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateL(T))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE</div><textarea id="t_rx">'+esc(buildT(T,L))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="t_print">Imprimer l\'ordonnance</button><button type="button" id="t_copy">Copier le texte</button></div></div>';
- h+='<p class="foot">Usage réservé aux professionnels de santé. Outil d\'aide fondé sur les « Recommandations sanitaires aux voyageurs » du HCSP, édition 2026, en version simplifiée pour un séjour conventionnel. Usage réservé aux professionnels de santé. Il ne remplace ni l\'avis d\'un centre de vaccinations internationales ni le jugement du prescripteur.</p>';
+ h+='<div class="rxbox"><h3>Ordonnance de vaccins du voyageur</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Les dates sont calculées à partir de la consultation et du départ. Le texte reste modifiable avant copie ou impression.</p>'+prodTableT(T,L)+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateL(T))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE</div><textarea id="t_rx">'+esc(buildT(T,L))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="t_print">Imprimer l\'ordonnance</button><button type="button" id="t_copy">Copier le texte</button><label class="chk"><input type="checkbox" id="t_costOn"'+(COSTON?" checked":"")+'> Joindre l\'estimation du coût à l\'ordonnance</label></div></div>';
+ var CT=costT(T,L);LASTCOST=CT;h+=CT.html;
+ h+='<p class="foot">Outil d\'aide fondé sur les « Recommandations sanitaires aux voyageurs » du HCSP, édition 2026, en version simplifiée pour un séjour conventionnel. Usage réservé aux professionnels de santé. Il ne remplace ni l\'avis d\'un centre de vaccinations internationales ni le jugement du prescripteur.</p>';
  box.innerHTML=h;
  var ta=$("t_rx");if(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px";}
  Array.prototype.forEach.call(box.querySelectorAll(".tpick"),function(el){el.onchange=function(){SELT[el.getAttribute("data-k")]=el.checked;renderT();};});
  Array.prototype.forEach.call(box.querySelectorAll(".tpsel"),function(el){el.onchange=function(){PSELT[el.getAttribute("data-k")]=el.value;renderT();};});
+ var c2=$("covT2"),m2=$("covM2"),a2=$("covA2"),co=$("t_costOn");
+ function keep(){var y=window.scrollY;renderT();window.scrollTo(0,y);}
+ if(c2)c2.onchange=function(){COV.t=c2.value;if(COV.t!=="ro")COV.mut=false;keep();};
+ if(m2)m2.onchange=function(){COV.mut=m2.checked;keep();};
+ if(a2)a2.onchange=function(){COV.ald=a2.checked;keep();};
+ if(co)co.onchange=function(){COSTON=co.checked;};
  var pb=$("t_print"),cb=$("t_copy");
  if(pb)pb.onclick=printT;if(cb)cb.onclick=function(){copyT(cb);};
 }
@@ -2490,7 +2554,7 @@ function blocksT(body){
 }
 function printT(){
  if(!LAST)return;
- var T=LAST.T,body=$("t_rx").value,pl=patL(T),L=prHeaderLines();
+ var T=LAST.T,body=$("t_rx").value+(($("t_costOn")&&$("t_costOn").checked&&LASTCOST)?"\n\n"+LASTCOST.text:""),pl=patL(T),L=prHeaderLines();
  var hl=L.map(function(l,i){return i===0?'<div class="n">'+esc(l)+'</div>':'<div>'+esc(l)+'</div>';}).join("");
  var logo=(PR.logo&&/^data:image\//.test(PR.logo))?'<img src="'+PR.logo+'" alt="">':'';
  var css='@page{size:A4;margin:15mm 16mm}*{box-sizing:border-box}body{font:11.5pt/1.5 Arial,Helvetica,sans-serif;color:#000;margin:0}.top{display:flex;gap:16px;align-items:flex-start;border-bottom:1.5px solid #000;padding-bottom:10px}.top img{max-height:70px;max-width:200px;display:block}.top .n{font-size:13pt;font-weight:700}.top div{font-size:10.5pt;line-height:1.45}.dt{text-align:right;margin:14px 0 10px;font-size:11pt}.pat{border:1px solid #000;padding:8px 12px;margin:0 0 18px;font-size:11pt;line-height:1.6}h1{font-size:12pt;letter-spacing:.18em;text-align:center;margin:6px 0 16px;font-weight:700}.it{margin:0 0 14px;break-inside:avoid}.it .t{font-weight:700;font-size:11.5pt}.it pre{font:inherit;font-size:10.5pt;white-space:pre-wrap;margin:2px 0 0}.sig{margin-top:44px;margin-left:auto;width:230px;border-top:1px solid #000;padding-top:4px;font-size:10pt;text-align:center}';
@@ -2500,7 +2564,7 @@ function printT(){
 }
 function copyT(btn){
  if(!LAST)return;
- var txt=prHeaderLines().concat(["",dateL(LAST.T),""]).concat(patL(LAST.T)).concat(["","ORDONNANCE",""]).join("\n")+"\n"+$("t_rx").value+"\n\nSignature et cachet du prescripteur";
+ var txt=prHeaderLines().concat(["",dateL(LAST.T),""]).concat(patL(LAST.T)).concat(["","ORDONNANCE",""]).join("\n")+"\n"+$("t_rx").value+(($("t_costOn")&&$("t_costOn").checked&&LASTCOST)?"\n\n"+LASTCOST.text:"")+"\n\nSignature et cachet du prescripteur";
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt);
  else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);}
  btn.textContent="Texte copié";setTimeout(function(){btn.textContent="Copier le texte";},1800);
