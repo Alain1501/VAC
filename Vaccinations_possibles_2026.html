@@ -78,6 +78,7 @@ details.more>div{margin-top:10px}
 .hx .hc{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .hx.gone{display:none}
 .hx.off{opacity:.45}
+.hx.bad .dtx{border-color:#a63a2f!important;background:#fbf2ed}.dth.warn{color:#a63a2f;font-weight:600}
 .dtx{width:120px!important;padding:5px 8px!important;font-size:.85rem!important}
 .dth{font-size:.76rem;color:var(--muted)}
 .logoprev{max-height:56px;max-width:200px;margin-top:6px;border:1px solid var(--line);padding:3px;background:#fff;display:none}
@@ -1616,7 +1617,30 @@ function showStep(id,dir){
  syncProg();
  try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
 }
+/* Dernière dose de dTP : date exacte obligatoire dès qu'au moins une dose est déclarée */
+function dtpBlock(){
+ var P=readForm();if(!P||!P.proof||P.ageY<6)return null;
+ if(P.n("dtp")<1)return null;
+ var v=document.getElementById("dtpLast").value;
+ if(!v)return "Diphtérie, tétanos, polio : "+P.n("dtp")+" dose"+(P.n("dtp")>1?"s":"")+" déclarée"+(P.n("dtp")>1?"s":"")+", la date exacte de la dernière dose (jj/mm/aaaa) est obligatoire. Sans carnet ni certificat, choisir « Statut vaccinal inconnu » pour la partie preuves.";
+ if(APX.dtpLast)return "Diphtérie, tétanos, polio : la date de la dernière dose est approximative (mois et année seuls). Saisir le jour exact (jj/mm/aaaa). Si le jour est inconnu, la dose ne peut pas être comptée comme documentée.";
+ return null;
+}
+function refreshDtpHint(){
+ var h=document.getElementById("h_dtpLast"),r=document.querySelector('#hist_wrap .hx[data-id="dtpLast"]');if(!h)return;
+ var m=dtpBlock();
+ if(r)r.classList.toggle("bad",!!m);
+ if(m){h.textContent="Date exacte requise";h.classList.add("warn");}
+ else{h.classList.remove("warn");var t=document.querySelector('.dtx[data-for="dtpLast"]');if(t&&!t.value.trim())h.textContent="";}
+}
+function showHistBlock(msg){
+ var e=document.getElementById("histErr");
+ if(!e){e=document.createElement("p");e.id="histErr";e.className="note warn";e.setAttribute("role","alert");var w=document.getElementById("hist_core");w.parentNode.insertBefore(e,w);}
+ e.textContent=msg||"";e.style.display=msg?"":"none";
+ if(msg){showStep("hist","back");var t=document.querySelector('.dtx[data-for="dtpLast"]');try{t.scrollIntoView({block:"center"});}catch(x){}if(t)t.focus();}
+}
 function goNext(id){
+ if(id==="hist"||id==="presc"){var bm=dtpBlock();showHistBlock(bm);if(bm)return;}
  if(id==="patient"){
   var P=readForm();
   if(!P||P.ageM<0){var er=document.getElementById("dobErr");er.textContent=!P?"Saisir la date de naissance pour continuer.":"La date de naissance est postérieure à la date de consultation.";document.getElementById("dobT").focus();return;}
@@ -1640,6 +1664,7 @@ function showView(v){
  },220);
 }
 function showResults(){
+ var bm0=dtpBlock();showHistBlock(bm0);if(bm0)return;
  var P=readForm();
  if(!P||P.ageM<0){showStep("patient","back");return;}
  PREV={};render();showView("res");
@@ -1658,7 +1683,7 @@ function setHist(id,v){
 }
 function setDate(id,isoV){
  var el=document.getElementById(id);if(!el)return;
- el.value=isoV||"";
+ el.value=isoV||"";APX[id]=false;
  var t=document.querySelector('.dtx[data-for="'+id+'"]');
  if(t){t.value=isoV?fmt(parseD(isoV)):"";document.getElementById("h_"+id).textContent="";}
 }
@@ -1676,8 +1701,9 @@ function distribHist(band){
  });
 }
 /* date saisie librement : 0521, 05/2021, 5/21, 150521, 15/05/2021 (jour inconnu = 15 du mois) */
+var APX={},PFA=false;
 function parseFree(s){
- s=(s||"").trim();if(!s)return null;
+ PFA=false;s=(s||"").trim();if(!s)return null;
  var now=parseD(document.getElementById("today").value)||new Date(),d=15,m,y,p,dflt=false;
  if(/\D/.test(s)){
   p=s.split(/\D+/).filter(Boolean).map(Number);
@@ -1689,7 +1715,7 @@ function parseFree(s){
  if(y<1900||m<1||m>12||d<1||d>31)return null;
  var dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;
  if(dt>now){if(dflt&&y===now.getFullYear()&&m-1===now.getMonth())dt=new Date(now.getTime());else return null;}
- return iso(dt);
+ PFA=dflt;return iso(dt);
 }
 /* ---------- Saisie rapide : noms de vaccins, vaccins commerciaux et abréviations ---------- */
 var QDEFS={
@@ -1781,8 +1807,8 @@ function applyQE(txt){
  if(dobV)ageY=Math.floor(monthsBetween(dobV,nowV)/12);
  var pn={c13:false,p23:false,c2021:false};
  r.E.forEach(function(e){
-  var def=QDEFS[e.key],bits=[],iv=null;
-  if(e.date!==null){iv=parseFree(e.date);if(!iv){ko.push(e.raw+" (date invalide, indiquer mois et année)");return;}}
+  var def=QDEFS[e.key],bits=[],iv=null,apx0=false;
+  if(e.date!==null){iv=parseFree(e.date);apx0=!!(iv&&PFA);if(!iv){ko.push(e.raw+" (date invalide, indiquer mois et année)");return;}}
   if(def.f){setHist(def.f,"oui");ok.push(def.lab);return;}
   if(def.only&&!iv){ko.push(e.raw+" (date manquante)");return;}
   if(def.p){
@@ -1794,7 +1820,7 @@ function applyQE(txt){
    if(e.count===null&&!iv){ko.push(e.raw+" (nombre de doses manquant)");return;}
    if(e.count!==null){def.n.forEach(function(id){setHist(id,e.count===0?"":String(e.count));});bits.push(e.count+" dose"+(e.count>1?"s":""));}
   }
-  if(iv&&def.d){def.d.forEach(function(id){setDate(id,iv);});bits.push((def.only?"":"dernière dose ")+fmt(parseD(iv)));}
+  if(iv&&def.d){def.d.forEach(function(id){setDate(id,iv);APX[id]=apx0;});bits.push((def.only?"":"dernière dose ")+fmt(parseD(iv)));}
   ok.push(def.lab+(bits.length?" : "+bits.join(", "):""));
  });
  if(pn.c2021)setHist("pncHist","vpc2021");
@@ -1870,10 +1896,11 @@ document.addEventListener("click",function(e){
 });
 document.getElementById("hist_wrap").addEventListener("input",function(e){
  var t=e.target;if(!t.classList||!t.classList.contains("dtx"))return;
- var id=t.getAttribute("data-for"),v=parseFree(t.value);
+ var id=t.getAttribute("data-for"),v=parseFree(t.value);APX[id]=!!(v&&PFA);
  document.getElementById(id).value=v||"";
- document.getElementById("h_"+id).textContent=t.value.trim()===""?"":(v?"→ "+fmt(parseD(v)):"mois et année requis");
+ document.getElementById("h_"+id).textContent=t.value.trim()===""?"":(v?"→ "+fmt(parseD(v))+(PFA?" (jour estimé)":""):"mois et année requis");refreshDtpHint();
 });
+document.getElementById("hist_wrap").addEventListener("change",function(){refreshDtpHint();var e=document.getElementById("histErr");if(e&&!dtpBlock())e.style.display="none";});
 document.getElementById("qe").addEventListener("keydown",function(e){
  if(e.key==="Enter"){e.preventDefault();applyQE(this.value);refresh();}
 });
