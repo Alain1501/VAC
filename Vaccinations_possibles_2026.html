@@ -1238,28 +1238,28 @@ function famOf(e,P){
  var v=e.v,A=P.ageY,M=P.ageM,L=[];
  if(e.bio)return null;
  function F(o,g,id,lab){L.push({o:o,g:g||null,done:id?P.n(id):0,lab:lab||""});}
- if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v)){F(["60645557","62966063","69688620","66543281","69777706"]);L[L.length-1].hexa=true;}
+ if(/^Diphtérie, tétanos, polio, coqueluche \(hexavalent/.test(v)){F(["60645557","62966063","69688620","66543281","69777706"],null,M<36?"dtp":null);L[L.length-1].hexa=true;L[L.length-1].ages={all:[2,4,11]};}
  else if(/^DTCaP|^Diphtérie, tétanos, polio, coqueluche \(DTCaP/.test(v)){var pr_=/primovaccination/.test(v);F(["66543281","69777706"],pr_&&M>=12?[{m:2},{m:6}]:null,pr_?"dtp":null,"");}
  else if(/^dTcaP|^dTP|^Coqueluche \(dTcaP/.test(v))F(["62404793","67619892"],/primovaccination/.test(v)?[{m:2},{m:6}]:(/rattrapage/.test(v)?null:[]),/primovaccination/.test(v)?"dtp":null,/primovaccination/.test(v)?"jusqu'à 3 doses selon le statut":"");
  else if(/^Haemophilus/.test(v))F(["61104024"]);
  else if(/^Hépatite B/.test(v)){if(A>=16)F(["62279329","64646891"],[{m:1},{m:5}],"hepB");else F(["65782652","69352630","62279329"],A>=11?[{m:1},{m:5}]:null,"hepB");}
  else if(/^Hépatite A/.test(v))F(A<16?["63777215","60152436"]:["62756524","60386414","62087670"],[{m:6}],"hepA");
  else if(/^Méningocoques ACWY et B/.test(v)){F(M<24?["69241562","63064137"]:["69241562","63064137","68046787"],M>=24?[]:null,null,"ACWY");F(A>=10?["64493883","65802140"]:["64493883"],A>=11?[{m:1}]:null,"mnb","B");}
- else if(/^Méningocoque ACWY|^Méningocoques ACWY/.test(v))F(M<12?["69241562"]:(M<24?["69241562","63064137"]:["69241562","63064137","68046787"]),(M>=24&&!/rattrapage/.test(v))?[]:null);
- else if(/^Méningocoque B/.test(v))F(A>=10?["64493883","65802140"]:["64493883"],A>=11?[{m:1}]:null,"mnb");
+ else if(/^Méningocoque ACWY|^Méningocoques ACWY/.test(v)){F(M<12?["69241562"]:(M<24?["69241562","63064137"]:["69241562","63064137","68046787"]),(M>=24&&!/rattrapage/.test(v))?[]:null,M<24?"acwy":null);if(M<24)L[L.length-1].ages={all:[6,12]};}
+ else if(/^Méningocoque B/.test(v)){F(A>=10?["64493883","65802140"]:["64493883"],A>=11?[{m:1}]:null,"mnb");if(M<24&&!/rattrapage/.test(v))L[L.length-1].ages={all:[3,5,12]};}
  else if(/^Papillomavirus/.test(v))F(["65017887"],A<=14?[{m:6}]:[{m:2},{m:4}],"hpv");
- else if(/^Pneumocoque/.test(v))F(A>=18?["62189757","69077052","64355843"]:(M<24?["67786749","64355843"]:["67786749","64355843","60614280"]),A>=18?[]:null);
+ else if(/^Pneumocoque/.test(v)){F(A>=18?["62189757","69077052","64355843"]:(M<24?["67786749","64355843"]:["67786749","64355843","60614280"]),A>=18?[]:null,/nourrisson/.test(v)?"pnc":null);if(/nourrisson/.test(v))L[L.length-1].ages={all:[2,4,11]};}
  else if(/^Grippe/.test(v))F(A>=65?["62048742","64090291","62752472","63156183","69675854"]:["69675854","63156183","62752472"],[]);
  else if(/^Covid/.test(v))F(A>=12?["63466367"]:(A>=5?["67364121"]:["64208590"]),[]);
  else if(/^VRS, deuxième/.test(v))F(["65150617"],[]);
  else if(/^Virus respiratoire syncytial \(VRS\), grossesse/.test(v))F(["60990140"],[]);
  else if(/^VRS, immunisation/.test(v))F(["62438151","65150617"],[]);
  else if(/^Virus respiratoire syncytial/.test(v))F(["60990140","64431629","64933425"],[]);
- else if(/^Rougeole/.test(v)||/^ROR/.test(v))F(["64269668","61896473"],[{m:1}],"ror");
+ else if(/^Rougeole/.test(v)||/^ROR/.test(v)){F(["64269668","61896473"],[{m:1}],"ror");if(M<18&&!/nourrisson contact|précoce/.test(v))L[L.length-1].ages={all:[12,16]};}
  else if(/^Varicelle/.test(v))F(["69201849","62521070"],[{d:42}],"var");
  else if(/^Zona/.test(v))F(["62887096"],[{m:2}],"zona");
  else if(/^Tuberculose/.test(v))F(["61077869"],[]);
- else if(/^Rotavirus/.test(v))F(["60886387","66396810"]);
+ else if(/^Rotavirus/.test(v)){F(["60886387","66396810"],null,"rota");L[L.length-1].ages={"60886387":[2,3],"66396810":[2,3,4]};}
  else if(/^Fièvre jaune/.test(v))F(["62102962","68844917"],[]);
  else if(/^Dengue/.test(v))F(["69091949"],[{m:3}]);
  else if(/^Chikungunya \(Vimkunya/.test(v))F(["67392551"],[]);
@@ -1279,7 +1279,19 @@ function resolveRx(e,P){
 }
 function vBrand(c){return c.n.split(/,| poudre| suspension| solution| dispersion/)[0].trim();}
 function optLabel(id){var c=VDB[id];if(!c)return id.replace(/^x:/,"")+" (hors base fournie)";return vBrand(c)+(/Non/.test(c.c)?" (non commercialisé)":"");}
-function planDates(P,f){
+function planDates(P,f,sel){
+ var ag=f.ages&&(f.ages[sel]||f.ages.all);
+ if(ag&&P.ageM<=17){
+  var ix=f.done||0,rem=ag.slice(ix);
+  if(rem.length){
+   var od=rem.filter(function(a){return addM(P.dob,a)<=P.now;}).length;
+   if(od<=1){
+    var prev=null,Lf=[];
+    rem.forEach(function(a,k){var due=addM(P.dob,a),d=due<=P.now?P.now:due;if(prev&&d<addM(prev,1))d=addM(prev,1);Lf.push({n:ix+k+1,date:d,fut:d>P.now,age:a});prev=d;});
+    return {tot:ag.length,list:Lf,fixed:true};
+   }
+  }
+ }
  if(!f.g)return null;
  var g=f.g,idx=Math.min(f.done||0,g.length),late=!!(f.from&&f.from>P.now),cur=late?f.from:P.now,L=[{n:idx+1,date:cur,late:late}];
  for(var i=idx;i<g.length;i++){cur=g[i].m?addM(cur,g[i].m):addD(cur,g[i].d);L.push({n:i+2,date:cur});}
@@ -1288,20 +1300,21 @@ function planDates(P,f){
 function rxOf(e,P){
  var ps=resolveRx(e,P);if(!ps)return null;
  return ps.map(function(p){
-  var s=p.c?vShort(p.c):p.sel.replace(/^x:/,""),pd=planDates(P,p.f);
+  var s=p.c?vShort(p.c):p.sel.replace(/^x:/,""),pd=planDates(P,p.f,p.sel);
   return s+(pd?" ("+pd.list.length+" dose"+(pd.list.length>1?"s":"")+" à prévoir)":"");
  }).join(" + ");
 }
 var TETRA=["66543281","69777706"];
 function rxPart(e,P,p,i){
- var c=p.c,pd=planDates(P,p.f),s=[],pr=vPres(c);
+ var c=p.c,pd=planDates(P,p.f,p.sel),s=[],pr=vPres(c);
  s.push(i+". "+(c?vShort(c):p.sel.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)"));
  s.push("   Indication, "+((p.f.hexa&&TETRA.indexOf(p.sel)>-1)?e.v.replace("hexavalent DTCaP-Hib-HBV","vaccin tétravalent DTCaP"):e.v)+(p.f.lab?" ("+p.f.lab+")":"")+".");
  s.push("   Posologie, "+(c?vDose(c)+" par injection, "+vVoie(c):"selon le résumé des caractéristiques du produit")+".");
  if(pd){
-  pd.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0&&!x.late?", le ":", à partir du ")+fmt(x.date)+(x.late?" (délai minimal non écoulé à ce jour)":""));});
-  if(p.f.done>0&&pd.list.length<pd.tot)s.push("   "+p.f.done+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
+  pd.list.forEach(function(x,k){s.push("   Dose "+x.n+(k===0&&!x.late&&!x.fut?", le ":", à partir du ")+fmt(x.date)+(x.late?" (délai minimal non écoulé à ce jour)":"")+(x.age&&x.fut?" (âge de "+x.age+" mois)":""));});
+  if(p.f.done>0&&pd.list.length<pd.tot)s.push(pd.fixed?"   "+p.f.done+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates des doses suivantes fixées selon l'âge du calendrier, dose due ou en retard prescrite à ce jour.":"   "+p.f.done+" dose"+(p.f.done>1?"s":"")+" déjà reçue"+(p.f.done>1?"s":"")+". Dates suivantes calculées à partir de ce jour avec les intervalles minimaux du calendrier.");
  } else s.push("   Schéma selon le calendrier vaccinal en vigueur (dose et intervalles selon l'âge).");
+ if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("   Grossesse, une dose de dTcaP dès 16 SA, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
  if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("   Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
  if(e.warn&&e.warn.length)s.push("   Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
  if(pr&&/multidose/i.test(pr.l))s.push("   Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
