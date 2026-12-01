@@ -627,7 +627,9 @@ function evaluate(P){
  /* ===== Haemophilus influenzae b ===== */
  (function(){
   var h=n("hib"),ref="chap. 2.10, p. 25";
-  if(ageM>=6&&ageM<12&&h<1)R("Haemophilus influenzae b","Rattrapage avant 12 mois, 2 doses de vaccin monovalent à 1 mois d'intervalle puis un rappel 6 mois après la première, soit 3 doses au total.",ref);
+  var hexaOn=ageM>=2&&ageM<36&&n("dtp")<(ageM>=11?3:(ageM>=4?2:1));
+  if(hexaOn){OK("Haemophilus influenzae b","Couvert par le vaccin hexavalent prescrit à cet âge (DTCaP-Hib-HBV), pas de vaccin Hib monovalent en plus.",ref);}
+  else if(ageM>=6&&ageM<12&&h<1)R("Haemophilus influenzae b","Rattrapage avant 12 mois, 2 doses de vaccin monovalent à 1 mois d'intervalle puis un rappel 6 mois après la première, soit 3 doses au total.",ref);
   else if(ageM>=12&&ageM<60&&h<1)R("Haemophilus influenzae b","Enfant non vacciné après 12 mois et jusqu'à 5 ans, une seule dose de vaccin monovalent.",ref);
  })();
 
@@ -642,7 +644,8 @@ function evaluate(P){
   }
   if(ageM<12*3){
    var exp=ageM>=11?3:(ageM>=4?2:1);
-   if(h<exp)R(nm,"Schéma du nourrisson avec le vaccin hexavalent à 2, 4 et 11 mois, "+plural(h,"dose")+" documentée"+(h>1?"s":"")+" pour "+plural(exp,"dose")+" attendue"+(exp>1?"s":"")+" à cet âge.",ref);
+   if(n("dtp")<exp)OK(nm,"Couverte par le vaccin hexavalent prescrit à cet âge (DTCaP-Hib-HBV, 2, 4 et 11 mois), pas de vaccin hépatite B monovalent en plus.",ref);
+   else if(h<exp)R(nm,"Schéma du nourrisson avec le vaccin hexavalent à 2, 4 et 11 mois, "+plural(h,"dose")+" documentée"+(h>1?"s":"")+" pour "+plural(exp,"dose")+" attendue"+(exp>1?"s":"")+" à cet âge.",ref);
    else OK(nm,"Schéma du nourrisson à jour pour l'âge.",ref);
    return;
   }
