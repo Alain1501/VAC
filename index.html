@@ -1643,18 +1643,13 @@ function showStep(id,dir){
  try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
 }
 /* Dernière dose de dTP : date exacte obligatoire dès qu'au moins une dose est déclarée */
-function dtpBlock(){
- var P=readForm();if(!P||!P.proof||P.ageY<6)return null;
- if(P.n("dtp")<1)return null;
- var v=document.getElementById("dtpLast").value;
- if(!v)return "Diphtérie, tétanos, polio : "+P.n("dtp")+" dose"+(P.n("dtp")>1?"s":"")+" déclarée"+(P.n("dtp")>1?"s":"")+", au moins l'année de la dernière dose est nécessaire (aaaa, mm/aaaa ou jj/mm/aaaa). Sans carnet ni certificat, choisir « Statut vaccinal inconnu » pour la partie preuves.";
- return null;
-}
+function dtpBlock(){return null;}
 function refreshDtpHint(){
  var h=document.getElementById("h_dtpLast"),r=document.querySelector('#hist_wrap .hx[data-id="dtpLast"]');if(!h)return;
  var m=dtpBlock();
  if(r)r.classList.toggle("bad",!!m);
  if(m){h.textContent="Date requise (au moins l'année)";h.classList.add("warn");}
+ else if(!document.getElementById("dtpLast").value&&(function(){var P=readForm();return P&&P.proof&&P.ageY>=6&&P.n("dtp")>=1;})()){h.textContent="Date non renseignée, à compléter si possible";h.classList.remove("warn");}
  else{h.classList.remove("warn");var t=document.querySelector('.dtx[data-for="dtpLast"]');if(t&&!t.value.trim())h.textContent="";}
 }
 function showHistBlock(msg){
