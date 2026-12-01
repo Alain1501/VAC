@@ -501,7 +501,7 @@ var HCORE={
   if(x[2]==="n"){
    ctl='<input type="hidden" id="'+id+'">'+["","1","2","3","4","5"].map(function(v){return '<button type="button" class="seg" data-id="'+id+'" data-v="'+v+'">'+(v===""?"0":(v==="5"?"5+":v))+'</button>';}).join("");
   } else if(x[2]==="d"){
-   ctl='<input type="hidden" id="'+id+'"><input type="text" class="dtx" data-for="'+id+'" placeholder="MM/AAAA" inputmode="numeric" maxlength="10" aria-label="'+esc(x[1])+'"><span class="dth" id="h_'+id+'"></span>';
+   ctl='<input type="hidden" id="'+id+'"><input type="text" class="dtx" data-for="'+id+'" placeholder="jj/mm/aaaa, mm/aaaa ou aaaa" inputmode="numeric" maxlength="10" aria-label="'+esc(x[1])+'"><span class="dth" id="h_'+id+'"></span>';
   } else if(x[2]==="s"){
    ctl='<input type="hidden" id="'+id+'">'+x[3].map(function(o){return '<button type="button" class="seg" data-id="'+id+'" data-v="'+o[0]+'">'+esc(o[1])+'</button>';}).join("");
   } else {
@@ -1726,19 +1726,32 @@ function distribHist(band){
 }
 /* date saisie librement : 0521, 05/2021, 5/21, 150521, 15/05/2021 (jour inconnu = 15 du mois) */
 var APX={},PFA=false;
+/* Masque de saisie des dates de l'historique : chiffres seuls, barres obliques ajoutées automatiquement.
+   aaaa, mm/aaaa ou jj/mm/aaaa selon les chiffres saisis. */
+function maskDt(dg,trail){
+ dg=dg.replace(/\D/g,"");
+ if(dg.length<=4&&/^(19|20)/.test(dg)&&dg.length>=2&&+dg.slice(0,2)>12)return dg;
+ if(dg.length>=4&&/^(19|20)$/.test(dg.slice(2,4))){dg=dg.slice(0,6);return dg.slice(0,2)+"/"+dg.slice(2);}
+ dg=dg.slice(0,8);var o=dg.slice(0,2);
+ if(dg.length>2)o+="/"+dg.slice(2,4);
+ if(dg.length>4)o+="/"+dg.slice(4);
+ else if(trail&&(dg.length===2||dg.length===4))o+="/";
+ return o;
+}
 function parseFree(s){
  PFA=false;s=(s||"").trim();if(!s)return null;
- var now=parseD(document.getElementById("today").value)||new Date(),d=15,m,y,p,dflt=false;
+ var now=parseD(document.getElementById("today").value)||new Date(),d=15,m,y,p,dflt=false,yo=false;
  if(/\D/.test(s)){
   p=s.split(/\D+/).filter(Boolean).map(Number);
-  if(p.length===2){m=p[0];y=p[1];dflt=true;}else if(p.length===3){d=p[0];m=p[1];y=p[2];}else return null;
- } else if(s.length===4||s.length===6){m=+s.slice(0,2);y=+s.slice(2);dflt=true;}
+  if(p.length===1&&/^(19|20)\d\d$/.test(p[0])){y=p[0];m=7;d=1;dflt=true;yo=true;}else if(p.length===2){m=p[0];y=p[1];dflt=true;}else if(p.length===3){d=p[0];m=p[1];y=p[2];}else return null;
+ } else if(s.length===4&&/^(19|20)\d\d$/.test(s)&&+s.slice(0,2)>12){y=+s;m=7;d=1;dflt=true;yo=true;}
+ else if(s.length===4||s.length===6){m=+s.slice(0,2);y=+s.slice(2);dflt=true;}
  else if(s.length===8){d=+s.slice(0,2);m=+s.slice(2,4);y=+s.slice(4);}
  else return null;
  if(y<100)y+=(y<=now.getFullYear()%100)?2000:1900;
  if(y<1900||m<1||m>12||d<1||d>31)return null;
  var dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;
- if(dt>now){if(dflt&&y===now.getFullYear()&&m-1===now.getMonth())dt=new Date(now.getTime());else return null;}
+ if(dt>now){if(dflt&&y===now.getFullYear()&&(yo||m-1===now.getMonth()))dt=new Date(now.getTime());else return null;}
  PFA=dflt;return iso(dt);
 }
 /* ---------- Saisie rapide : noms de vaccins, vaccins commerciaux et abréviations ---------- */
@@ -1920,9 +1933,12 @@ document.addEventListener("click",function(e){
 });
 document.getElementById("hist_wrap").addEventListener("input",function(e){
  var t=e.target;if(!t.classList||!t.classList.contains("dtx"))return;
+ var del=e.inputType&&e.inputType.indexOf("delete")===0,dgs=t.value.replace(/\D/g,""),pv=t.getAttribute("data-pd")||"";
+ if(del&&dgs===pv&&dgs.length)dgs=dgs.slice(0,-1);
+ t.value=maskDt(dgs,!del);t.setAttribute("data-pd",t.value.replace(/\D/g,""));
  var id=t.getAttribute("data-for"),v=parseFree(t.value);APX[id]=!!(v&&PFA);
  document.getElementById(id).value=v||"";
- document.getElementById("h_"+id).textContent=t.value.trim()===""?"":(v?"→ "+fmt(parseD(v))+(PFA?" (jour estimé)":""):"mois et année requis");refreshDtpHint();
+ document.getElementById("h_"+id).textContent=t.value.trim()===""?"":(v?"→ "+fmt(parseD(v))+(PFA?" (jour estimé)":""):"date invalide (aaaa, mm/aaaa ou jj/mm/aaaa)");refreshDtpHint();
 });
 document.getElementById("hist_wrap").addEventListener("change",function(){refreshDtpHint();var e=document.getElementById("histErr");if(e&&!dtpBlock())e.style.display="none";});
 document.getElementById("qe").addEventListener("keydown",function(e){
