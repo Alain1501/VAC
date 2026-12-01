@@ -1316,6 +1316,7 @@ function rxPart(e,P,p,i){
  } else s.push("   Schéma selon le calendrier vaccinal en vigueur (dose et intervalles selon l'âge).");
  if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("   Grossesse, une dose de dTcaP dès 16 SA, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
  if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("   Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
+ if(APX.dtpLast&&/^dTcaP|^Coqueluche \(dTcaP|^Diphtérie|^dTP/.test(e.v))s.push("   Date de la dernière dose de dTP approximative (jour ou mois estimé), à confirmer avec le patient ou le carnet.");
  if(e.warn&&e.warn.length)s.push("   Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
  if(pr&&/multidose/i.test(pr.l))s.push("   Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
  else if(pr){var q=pd?pd.list.length:1;s.push("   À délivrer, "+q+" x "+pr.l+(pr.cip?" (CIP "+pr.cip+")":"")+".");}
@@ -1646,15 +1647,14 @@ function dtpBlock(){
  var P=readForm();if(!P||!P.proof||P.ageY<6)return null;
  if(P.n("dtp")<1)return null;
  var v=document.getElementById("dtpLast").value;
- if(!v)return "Diphtérie, tétanos, polio : "+P.n("dtp")+" dose"+(P.n("dtp")>1?"s":"")+" déclarée"+(P.n("dtp")>1?"s":"")+", la date exacte de la dernière dose (jj/mm/aaaa) est obligatoire. Sans carnet ni certificat, choisir « Statut vaccinal inconnu » pour la partie preuves.";
- if(APX.dtpLast)return "Diphtérie, tétanos, polio : la date de la dernière dose est approximative (mois et année seuls). Saisir le jour exact (jj/mm/aaaa). Si le jour est inconnu, la dose ne peut pas être comptée comme documentée.";
+ if(!v)return "Diphtérie, tétanos, polio : "+P.n("dtp")+" dose"+(P.n("dtp")>1?"s":"")+" déclarée"+(P.n("dtp")>1?"s":"")+", au moins l'année de la dernière dose est nécessaire (aaaa, mm/aaaa ou jj/mm/aaaa). Sans carnet ni certificat, choisir « Statut vaccinal inconnu » pour la partie preuves.";
  return null;
 }
 function refreshDtpHint(){
  var h=document.getElementById("h_dtpLast"),r=document.querySelector('#hist_wrap .hx[data-id="dtpLast"]');if(!h)return;
  var m=dtpBlock();
  if(r)r.classList.toggle("bad",!!m);
- if(m){h.textContent="Date exacte requise";h.classList.add("warn");}
+ if(m){h.textContent="Date requise (au moins l'année)";h.classList.add("warn");}
  else{h.classList.remove("warn");var t=document.querySelector('.dtx[data-for="dtpLast"]');if(t&&!t.value.trim())h.textContent="";}
 }
 function showHistBlock(msg){
