@@ -1419,23 +1419,28 @@ function rxOf(e,P){
  }).join(" + ");
 }
 var TETRA=["66543281","69777706"];
+function rxVoie(c){
+ var ab=function(x){x=(x||"").trim();return /intramusculaire/i.test(x)?"IM":(/sous.cutan/i.test(x)?"SC":(/intradermique/i.test(x)?"ID":(x?"voie "+x:"")));};
+ var v=(c.v||"").split(";");if(!v[0])return "";
+ return ab(v[0])+(v.length>1?" (ou "+v.slice(1).map(ab).join(", ")+")":"");
+}
 function rxPart(e,P,p,i){
  var c=p.c,pd=planDates(P,p.f,p.sel),s=[],pr=vPres(c);
- s.push(i+". "+(c?vShort(c):p.sel.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)"));
- var m=c&&/(\d+(?:[,.]\d+)?)\s*(ml|mL|microgrammes|mg)/.exec(c.dose||""),vo=c?(c.v||"").split(";"):[];
- var dose="1 injection"+(m?" ("+m[1]+" "+m[2].replace("ml","mL")+")":"")+(c?" par voie "+(vo[0]||"selon le RCP")+(vo.length>1?" (ou "+vo.slice(1).join(", ")+")":""):", voie et dose selon le résumé des caractéristiques du produit");
+ var q=pd?pd.list.length:1,nm=c?vBrand(c):p.sel.replace(/^x:/,"")+" (produit absent de la base fournie, à compléter)";
+ s.push(nm+(pr?", "+q+(q>1?" boîtes":" boîte"):""));
+ var inj="1 injection"+(c&&rxVoie(c)?" "+rxVoie(c):"");
  if(pd){
-  var ds=pd.list.map(function(x,k){return (k===0?(!x.late&&!x.fut?"le ":"à partir du "):"puis à partir du ")+fmt(x.date)+(x.age&&x.fut?" (âge de "+x.age+" mois)":"");});
-  s.push("   "+dose+", "+ds.join(", ")+".");
- } else s.push("   "+dose+", selon le calendrier vaccinal en vigueur.");
- if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("   Grossesse, une dose de dTcaP dès 16 SA, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
- if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("   Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
- if(APX.dtpLast&&/^dTcaP|^Coqueluche \(dTcaP|^Diphtérie|^dTP/.test(e.v))s.push("   Date de la dernière dose de dTP approximative (jour ou mois estimé), à confirmer avec le patient ou le carnet.");
- if(e.warn&&e.warn.length)s.push("   Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
- if(pr&&/multidose/i.test(pr.l))s.push("   Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
- else if(pr){var q=pd?pd.list.length:1;s.push("   Quantité : "+q+(q>1?" boîtes":" boîte")+".");}
- else if(c)s.push("   Présentation non référencée en pharmacie de ville dans la base fournie, circuit de dispensation à vérifier.");
- if(c&&/Non/.test(c.c))s.push("   Produit déclaré non commercialisé dans la base du médicament, vérifier la disponibilité.");
+  pd.list.forEach(function(x,k){s.push((k===0?"":"puis ")+inj+(k===0&&!x.late&&!x.fut?" le ":" à partir du ")+fmt(x.date)+(x.age&&x.fut?" (âge de "+x.age+" mois)":""));});
+ } else s.push(inj+", selon le calendrier vaccinal en vigueur"+(c?"":" (voie et dose selon le résumé des caractéristiques du produit)"));
+ if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("Grossesse, une dose de dTcaP dès 16 SA, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
+ if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
+ if(APX.dtpLast&&/^dTcaP|^Coqueluche \(dTcaP|^Diphtérie|^dTP/.test(e.v))s.push("Date de la dernière dose de dTP approximative (jour ou mois estimé), à confirmer avec le patient ou le carnet.");
+ if(e.warn&&e.warn.length)s.push("Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
+ if(pr&&/multidose/i.test(pr.l))s.push("Présentation de la base multidose ("+pr.l+"), vérifier le circuit de dispensation et la quantité à délivrer.");
+
+ else if(pr){}
+ else if(c)s.push("Présentation non référencée en pharmacie de ville dans la base fournie, circuit de dispensation à vérifier.");
+ if(c&&/Non/.test(c.c))s.push("Produit déclaré non commercialisé dans la base du médicament, vérifier la disponibilité.");
  return s.join("\n");
 }
 function patLines(P){
