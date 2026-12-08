@@ -1766,8 +1766,8 @@ function refreshDtpHint(){
  var m=dtpBlock();
  if(r)r.classList.toggle("bad",!!m);
  if(m){h.textContent="Date requise (au moins l'année)";h.classList.add("warn");}
- else if(!document.getElementById("dtpLast").value&&(function(){var P=readForm();return P&&P.proof&&P.ageY>=6&&P.n("dtp")>=1;})()){h.textContent="Date non renseignée, à compléter si possible";h.classList.remove("warn");}
- else{h.classList.remove("warn");var t=document.querySelector('.dtx[data-for="dtpLast"]');if(t&&!t.value.trim())h.textContent="";}
+ else if(!document.getElementById("dtpLast").value&&!((document.querySelector('.dtx[data-for="dtpLast"]')||{value:""}).value.trim())&&(function(){var P=readForm();return P&&P.proof&&P.ageY>=6&&P.n("dtp")>=1;})()){h.textContent="Date non renseignée, à compléter si possible";h.classList.remove("warn");}
+ else{var t=document.querySelector('.dtx[data-for="dtpLast"]');if(t&&t.value.trim()&&!document.getElementById("dtpLast").value){h.textContent="Date non reconnue, saisir jj/mm/aaaa";h.classList.add("warn");}else{h.classList.remove("warn");if(t&&!t.value.trim())h.textContent="";}}
 }
 function showHistBlock(msg){
  var e=document.getElementById("histErr");
@@ -1855,7 +1855,7 @@ function parseFree(s){
  var now=parseD(document.getElementById("today").value)||new Date(),d=15,m,y,p,dflt=false,yo=false;
  if(/\D/.test(s)){
   p=s.split(/\D+/).filter(Boolean).map(Number);
-  if(p.length===1&&/^(19|20)\d\d$/.test(p[0])){y=p[0];m=7;d=1;dflt=true;yo=true;}else if(p.length===2){m=p[0];y=p[1];dflt=true;}else if(p.length===3){d=p[0];m=p[1];y=p[2];}else return null;
+  if(p.length===1&&/^(19|20)\d\d$/.test(p[0])){y=p[0];m=7;d=1;dflt=true;yo=true;}else if(p.length===2){m=p[0];y=p[1];dflt=true;}else if(p.length===3){d=p[0];m=p[1];y=p[2];if(m>12&&d<=12){var tmp=d;d=m;m=tmp;}}else return null;
  } else if(s.length===4&&/^(19|20)\d\d$/.test(s)&&+s.slice(0,2)>12){y=+s;m=7;d=1;dflt=true;yo=true;}
  else if(s.length===4||s.length===6){m=+s.slice(0,2);y=+s.slice(2);dflt=true;}
  else if(s.length===8){d=+s.slice(0,2);m=+s.slice(2,4);y=+s.slice(4);}
