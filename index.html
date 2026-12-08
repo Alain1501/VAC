@@ -703,7 +703,7 @@ function evaluate(P){
    else R("dTcaP, rappel de 11 à 13 ans","Rappel entre 11 et 13 ans avec un vaccin dTcaP (DTCaP si le rappel de 6 ans n'a pas été fait).",ref);
   } else {
    if(d<3)dtcapR=true;
-   if(d<3)R("dTcaP, primovaccination incomplète ou inconnue","Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage ensuite sur le calendrier, rappels à 25, 45, 65 ans puis tous les 10 ans. Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.",ref);
+   if(d<3)R(d>0?"dTcaP, primovaccination incomplète ("+d+" dose"+(d>1?"s":"")+" sur 3)":"dTcaP, primovaccination inconnue ou non documentée",(d>=2?"Deux doses documentées sur 3. Il reste 1 dose, à faire dès maintenant si au moins 6 mois se sont écoulés depuis la 2e dose, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage":(d===1?"Une dose documentée sur 3. Il reste 2 doses, la 2e dès maintenant si au moins 2 mois se sont écoulés depuis la 1re, la 3e au moins 6 mois après, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage":"Aucune dose documentée. Rattrapage jusqu'à 3 doses, intervalles minimaux de 2 mois puis 6 mois, avec dTcaP (le vaccin trivalent dTP n'est plus commercialisé). Recalage ensuite sur le calendrier, rappels à 25, 45, 65 ans puis tous les 10 ans. Si le statut est inconnu, doser les anticorps antitétaniques 4 à 8 semaines après une dose et tenir compte du résultat.")),ref);
    else {
     var A=fixedAge(ageY);
     if(A===null){
