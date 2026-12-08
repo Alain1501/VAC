@@ -274,7 +274,7 @@ h3.cat{border-radius:14px;padding:9px 14px}
 .k-ind{--c:#1d4f91}.k-rec{--c:#1f7a4d}.k-cas{--c:#b26a00}.k-ci{--c:#b3261e}
 .lgd{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 4px;background:#fff}.lgd>b{display:block;font-size:.84rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .lgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 16px;font-size:.86rem}.lgl span{display:block;position:relative;padding-left:22px}.lgl i{position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:3px;background:var(--c)}.lgl u{text-decoration:none;font-weight:700;color:var(--c);display:block}
-#t_res .item{border-left:5px solid var(--c);padding-left:14px;border-radius:6px}#t_res .item:hover{transform:none}
+#res .item,#t_res .item{border-left:5px solid var(--c);padding-left:14px;border-radius:6px}#res .item:hover,#t_res .item:hover{transform:none}
 @media print{.lgd{display:none}}
 </style>
 </head>
@@ -1658,13 +1658,16 @@ function render(){
  var terrName=document.getElementById("terr").selectedOptions[0].textContent;
  var h='<h2>Vaccinations possibles</h2><div class="pills"><span class="pill">'+ageText(P)+'</span>'+(P.sexKnown?'<span class="pill">'+(P.F?"Femme":"Homme")+'</span>':"")+'<span class="pill">Né'+(P.F?"e":"")+' le '+fmt(P.dob)+'</span><span class="pill">'+esc(terrName)+'</span><span class="pill">Consultation du '+fmt(P.now)+'</span><span class="pill">'+(P.proof?"Preuves vaccinales disponibles":"Statut vaccinal inconnu, aucune dose antérieure comptée")+'</span></div>';
  if(out.alert)h+='<div class="alert">'+esc(out.alert)+'</div>';
- CAT.forEach(function(c){
-  var list=out[c[0]];
-  if(c[0]==="ok")return;
+ var isInd=function(e){return /obligatoire|obligation/i.test(e.t)&&!/pas obligatoire|non obligatoire/i.test(e.t);};
+ var late=function(e){return e.from&&e.from>P.now?1:0;};
+ var LV=[["reco","ind","Indispensable",out.reco.filter(isInd)],["reco","rec","Recommandé",out.reco.filter(function(e){return !isInd(e);})],["disc","cas","À discuter ou à confirmer",out.disc.slice().sort(function(a,b){return late(a)-late(b);})],["ci","ci","Contre-indiqué ou à ne pas réaliser",out.ci]];
+ h+='<div class="lgd"><b>Guide des couleurs</b><div class="lgl"><span class="k-ind"><i></i><u>Indispensable</u>obligation légale ou professionnelle</span><span class="k-rec"><i></i><u>Recommandé</u>vaccination recommandée par le calendrier pour ce patient</span><span class="k-cas"><i></i><u>À discuter ou à confirmer</u>selon les circonstances, les dates ou une sérologie</span><span class="k-ci"><i></i><u>Contre-indiqué ou à ne pas réaliser</u></span></div></div>';
+ LV.forEach(function(c){
+  var list=c[3];
   if(c[0]==="ci")h+=extraPanel(P,out)+extrasItems(P,out)+hshBlock(P,out);
-  h+='<h3 class="cat k-'+c[0]+'"><b>'+c[1]+'</b><span>'+list.length+'</span></h3>';
+  h+='<h3 class="cat k-'+c[1]+'"><b>'+c[2]+'</b><span>'+list.length+'</span></h3>';
   if(!list.length)h+='<p class="empty">Aucune.</p>';
-  list.forEach(function(e){h+=itemHtml(e,c[0]==="ci"?"ci":"",c[0],P);});
+  list.forEach(function(e){h+=itemHtml(e,(c[0]==="ci"?"ci ":"")+"k-"+c[1],c[0],P);});
  });
  if(out.ok.length){
   h+='<details class="k-ok" style="margin-top:14px"><summary class="more2">À jour ou sans indication ('+out.ok.length+')</summary>';
