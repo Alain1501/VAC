@@ -1842,6 +1842,7 @@ var APX={},PFA=false;
    aaaa, mm/aaaa ou jj/mm/aaaa selon les chiffres saisis. */
 function maskDt(dg,trail){
  dg=dg.replace(/\D/g,"");
+ if(dg.length===8&&/^(19|20)/.test(dg)&&+dg.slice(4,6)>=1&&+dg.slice(4,6)<=12&&+dg.slice(6)>=1&&+dg.slice(6)<=31)dg=dg.slice(6)+dg.slice(4,6)+dg.slice(0,4);
  if(dg.length<=4&&/^(19|20)/.test(dg)&&dg.length>=2&&+dg.slice(0,2)>12)return dg;
  if(dg.length>=4&&/^(19|20)$/.test(dg.slice(2,4))){dg=dg.slice(0,6);return dg.slice(0,2)+"/"+dg.slice(2);}
  dg=dg.slice(0,8);var o=dg.slice(0,2);
