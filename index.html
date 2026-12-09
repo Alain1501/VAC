@@ -337,8 +337,8 @@ h3.cat{border-radius:14px;padding:9px 14px}
  <div class="field"><label for="qe">Saisie rapide <span class="opt">vaccin collé au nombre de doses, séparés par un espace, puis Entrée</span></label>
   <input type="text" id="qe" placeholder="dtcap4@0521 hexa3 hepb3 ror2 hpv2 covid@0526 grippe" autocomplete="off">
   <p class="note" id="qeOut">Exemples : <b>dtcap4@0521</b> (4 doses, dernière en mai 2021), <b>hexa3</b>, <b>hepb3</b>, <b>ror2</b>, <b>covid@0526</b>, <b>grippe</b>. Noms reconnus : dTcaP, DTCaP, Boostrix, Repevax, Tetravac, hexavalent, Hexyon, Infanrix, Gardasil, Priorix, Prevenar, Engerix, Bexsero, Shingrix et leurs abréviations. @ introduit la date de la dernière dose (mois et année).</p></div>
-  <div class="field" id="ocrBox"><label>Lecture d'une photo <span class="opt">carnet de santé, carnet numérique, compte rendu imprimé</span></label>
-   <div class="btns" style="margin-top:4px"><button type="button" id="ocrBtn">Lire une photo</button></div><input type="file" id="ocrFile" accept="image/*" hidden>
+  <div class="field" id="ocrBox"><label>Lecture d'une photo ou d'un PDF <span class="opt">carnet de santé, carnet numérique, compte rendu imprimé, PDF de plusieurs pages</span></label>
+   <div class="btns" style="margin-top:4px"><button type="button" id="ocrBtn">Lire une photo ou un PDF</button></div><input type="file" id="ocrFile" accept="image/*,application/pdf,.pdf" multiple hidden>
    <details class="more" style="margin-top:8px"><summary class="more2">Lecture par IA (meilleure sur le manuscrit)</summary>
     <div class="field"><label for="aiProv">Fournisseur</label><select id="aiProv"><option value="web">IA dans le navigateur, sans installation, rien ne quitte l'ordinateur</option><option value="local">IA locale sur cet ordinateur (Ollama), rien ne quitte l'ordinateur</option><option value="lmstudio">IA locale compatible OpenAI (LM Studio), rien ne quitte l'ordinateur</option><option value="cloud">IA cloud Anthropic, la photo est envoyée sur internet</option></select></div>
     <div id="aiWebBox"><div class="field"><label for="aiWebModel">Modèle</label><select id="aiWebModel"><option value="HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM 500M, plus précis, environ 1 Go à télécharger une seule fois</option><option value="HuggingFaceTB/SmolVLM-256M-Instruct">SmolVLM 256M, plus léger, moins précis</option></select></div>
@@ -351,7 +351,7 @@ h3.cat{border-radius:14px;padding:9px 14px}
     <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:.88rem;margin-top:4px"><input type="checkbox" id="aiOk"> Je confirme que l'envoi de cette image est autorisé</label></div>
     <div class="btns" style="margin-top:8px"><button type="button" id="aiBtn">Lire une photo avec l'IA</button></div><input type="file" id="aiFile" accept="image/*" hidden>
    </details>
-   <p class="note" id="ocrSt">L'image est lue dans le navigateur et n'est envoyée nulle part. Au premier usage, le moteur de lecture est téléchargé depuis internet. Le manuscrit est mal reconnu, toujours vérifier le résultat.</p>
+   <p class="note" id="ocrSt">L'image ou le PDF est lu dans le navigateur et n'est envoyé nulle part. Au premier usage, le moteur de lecture (et le lecteur PDF) est téléchargé depuis internet. Le manuscrit est mal reconnu, toujours vérifier le résultat.</p>
    <div id="ocrWork" style="display:none"><label>Texte lu, modifiable</label><textarea id="ocrTxt" rows="6" style="width:100%;font:.88rem/1.5 inherit;border:1px solid #c3cbd4;border-radius:6px;padding:8px"></textarea><div class="btns"><button type="button" id="ocrParse">Analyser le texte</button></div><div id="ocrTbl"></div></div></div>
  <div id="hist_core"></div>
  <details class="more" id="hist_more_d"><summary id="hist_more_s"></summary><div id="hist_more"></div></details>
@@ -2153,19 +2153,72 @@ function ocrLoad(cb,err){
  if(window.Tesseract)return cb();
  var s=document.createElement("script");s.src=OCR_URL;s.onload=cb;s.onerror=err;document.head.appendChild(s);
 }
+function ocrContrast(c){
+ var x=c.getContext("2d"),id=x.getImageData(0,0,c.width,c.height),dd=id.data,mn=255,mx=0,i,v;
+ for(i=0;i<dd.length;i+=4){v=.299*dd[i]+.587*dd[i+1]+.114*dd[i+2];dd[i]=v;if(v<mn)mn=v;if(v>mx)mx=v;}
+ var r=Math.max(1,mx-mn);
+ for(i=0;i<dd.length;i+=4){v=(dd[i]-mn)*255/r;dd[i]=dd[i+1]=dd[i+2]=v;}
+ x.putImageData(id,0,0);return c;
+}
 function ocrPrep(file,cb,err){
  var img=new Image(),u=URL.createObjectURL(file);
  img.onload=function(){
   var k=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement("canvas");
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-  var x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);
-  var id=x.getImageData(0,0,c.width,c.height),dd=id.data,mn=255,mx=0,i,v;
-  for(i=0;i<dd.length;i+=4){v=.299*dd[i]+.587*dd[i+1]+.114*dd[i+2];dd[i]=v;if(v<mn)mn=v;if(v>mx)mx=v;}
-  var r=Math.max(1,mx-mn);
-  for(i=0;i<dd.length;i+=4){v=(dd[i]-mn)*255/r;dd[i]=dd[i+1]=dd[i+2]=v;}
-  x.putImageData(id,0,0);URL.revokeObjectURL(u);cb(c);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(u);cb(ocrContrast(c));
  };
  img.onerror=function(){URL.revokeObjectURL(u);err();};img.src=u;
+}
+var PDF_V="3.11.174",PDF_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@"+PDF_V+"/build/pdf.min.js",PDF_WK="https://cdn.jsdelivr.net/npm/pdfjs-dist@"+PDF_V+"/build/pdf.worker.min.js",PDF_MAX=60;
+function pdfLoad(cb,err){
+ if(window.pdfjsLib)return cb();
+ var s=document.createElement("script");s.src=PDF_URL;
+ s.onload=function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WK;}catch(e){}cb();};s.onerror=err;document.head.appendChild(s);
+}
+function pdfLines(items){
+ var rows={},ks=[];
+ items.forEach(function(it){if(!it.str||!it.transform)return;var k=Math.round(it.transform[5]/3);if(!rows[k]){rows[k]=[];ks.push(k);}rows[k].push(it);});
+ ks.sort(function(a,b){return b-a;});
+ return ks.map(function(k){var r=rows[k].sort(function(a,b){return a.transform[4]-b.transform[4];}),o="",end=null;
+  r.forEach(function(it){var x=it.transform[4];if(end!==null&&x-end>1.5&&o.slice(-1)!==" ")o+=" ";o+=it.str;end=x+(it.width||0);});return o.replace(/\s+/g," ").trim();}).filter(Boolean).join("\n");
+}
+function ocrRecognize(cv,label,st,cb,fail){
+ st.textContent=label+"Chargement du moteur de lecture (première utilisation, connexion internet requise)…";
+ ocrLoad(function(){
+  window.Tesseract.recognize(cv,"fra",{logger:function(m){if(m&&m.status)st.textContent=label+"Lecture : "+m.status+(m.progress?" "+Math.round(m.progress*100)+" %":"");}}).then(function(r){cb(r.data.text||"");}).catch(function(){fail("La lecture a échoué.");});
+ },function(){fail("Le moteur de lecture n'a pas pu être téléchargé (hors ligne ou accès bloqué).");});
+}
+function pdfText(file,label,st,done,fail){
+ st.textContent=label+"Chargement du lecteur PDF (première utilisation, connexion internet requise)…";
+ pdfLoad(function(){
+  var rd=new FileReader();
+  rd.onerror=function(){fail("PDF illisible.");};
+  rd.onload=function(){
+   window.pdfjsLib.getDocument({data:new Uint8Array(rd.result)}).promise.then(function(doc){
+    var n=Math.min(doc.numPages,PDF_MAX),out=[],scans=0;
+    var page=function(p){
+     if(p>n){var t=out.join("\n");if(doc.numPages>n)t+="\n";done(t,n,doc.numPages,scans);return;}
+     var lb=label+"Page "+p+" / "+n+" · ";st.textContent=lb+"lecture…";
+     doc.getPage(p).then(function(pg){
+      return pg.getTextContent().then(function(tc){
+       var tx=pdfLines(tc.items);
+       if(tx.replace(/\s/g,"").length>=40){out.push(tx);return page(p+1);}
+       var vp0=pg.getViewport({scale:1}),sc=Math.min(3,2400/Math.max(vp0.width,vp0.height)),vp=pg.getViewport({scale:sc});
+       var c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+       var cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);
+       return pg.render({canvasContext:cx,viewport:vp}).promise.then(function(){
+        scans++;
+        ocrRecognize(ocrContrast(c),lb,st,function(t){out.push(t);page(p+1);},fail);
+       });
+      });
+     }).catch(function(){fail("La page "+p+" n'a pas pu être lue.");});
+    };
+    page(1);
+   }).catch(function(e){fail(e&&e.name==="PasswordException"?"Ce PDF est protégé par un mot de passe.":"PDF illisible.");});
+  };
+  rd.readAsArrayBuffer(file);
+ },function(){fail("Le lecteur PDF n'a pas pu être téléchargé (hors ligne ou accès bloqué).");});
 }
 function ocrShow(text){
  document.getElementById("ocrWork").style.display="block";
@@ -2182,17 +2235,24 @@ function ocrAnalyse(){
  btn.onclick=function(){fi.click();};
  document.getElementById("ocrParse").onclick=ocrAnalyse;
  fi.onchange=function(){
-  var file=fi.files&&fi.files[0];if(!file)return;
-  st.className="note";st.textContent="Préparation de l'image…";
-  var fail=function(m){st.className="note warn";st.textContent=m+" Saisir le texte à la main dans la zone ci-dessous ou utiliser la saisie rapide.";document.getElementById("ocrWork").style.display="block";};
-  ocrPrep(file,function(cv){
-   st.textContent="Chargement du moteur de lecture (première utilisation, connexion internet requise)…";
-   ocrLoad(function(){
-    window.Tesseract.recognize(cv,"fra",{logger:function(m){if(m&&m.status)st.textContent="Lecture : "+m.status+(m.progress?" "+Math.round(m.progress*100)+" %":"");}}).then(function(r){
-     st.textContent="Lecture terminée. Vérifier le texte et le tableau avant d'appliquer.";ocrShow(r.data.text||"");fi.value="";
-    }).catch(function(){fail("La lecture a échoué.");});
-   },function(){fail("Le moteur de lecture n'a pas pu être téléchargé (hors ligne ou accès bloqué).");});
-  },function(){fail("Image illisible.");});
+  var files=[].slice.call(fi.files||[]);if(!files.length)return;
+  st.className="note";st.textContent="Préparation…";
+  var acc=[],info=[];
+  var fail=function(m){st.className="note warn";st.textContent=m+" Saisir le texte à la main dans la zone ci-dessous ou utiliser la saisie rapide.";document.getElementById("ocrWork").style.display="block";fi.value="";};
+  var finish=function(){
+   st.className="note";st.textContent="Lecture terminée"+(info.length?" ("+info.join(", ")+")":"")+". Vérifier le texte et le tableau avant d'appliquer.";
+   ocrShow(acc.join("\n"));fi.value="";
+  };
+  var next=function(k){
+   if(k>=files.length)return finish();
+   var f=files[k],lb=files.length>1?"Fichier "+(k+1)+" / "+files.length+" · ":"";
+   if(f.type==="application/pdf"||/\.pdf$/i.test(f.name||"")){
+    pdfText(f,lb,st,function(t,n,tot,sc){acc.push(t);info.push((f.name||"PDF")+" : "+n+" page"+(n>1?"s":"")+(tot>n?" sur "+tot:"")+(sc?", "+sc+" lue"+(sc>1?"s":"")+" par reconnaissance d'image":""));next(k+1);},fail);
+   } else {
+    ocrPrep(f,function(cv){ocrRecognize(cv,lb,st,function(t){acc.push(t);next(k+1);},fail);},function(){fail("Image illisible.");});
+   }
+  };
+  next(0);
  };
 })();
 
