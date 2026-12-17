@@ -1462,6 +1462,7 @@ function buildRx(P,out){
  var L=[],i=1;
  rxParts(P,out).forEach(function(x){L.push(rxPart(x.e,P,x.p,i));L.push("");i++;});
  if(i===1)L.push("Aucun vaccin sélectionné.");
+ else if(MEO)L.push(meoTxt());
  return L.join("\n").replace(/\n+$/,"");
 }
 function prodTable(P,out){
@@ -1577,7 +1578,9 @@ function prHeaderLines(){
  return L;
 }
 function dateLine(P){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+fmt(P.now);}
-var SEL={};
+var SEL={},MEO=false;
+function meoTxt(){return ["Administration sous MEOPA, sous surveillance\nVaccination réalisée sous MEOPA (mélange équimolaire oxygène protoxyde d'azote) par un professionnel de santé formé, avec masque. L'inhalation débute au moins 3 minutes avant l'injection, avec maintien du contact verbal, et se poursuit pendant le geste. La durée d'inhalation ne dépasse pas la durée du geste, 60 minutes au maximum. L'administration est arrêtée immédiatement en cas de perte du contact verbal.","Contre-indications à vérifier avant l'administration\nHypertension intracrânienne, altération de l'état de conscience, patient nécessitant une ventilation en oxygène pur, pneumothorax ou distension gazeuse, traumatisme facial gênant l'application du masque, injection intraoculaire récente de gaz, carence en vitamine B12 ou en folates non substituée.","Surveillance\nSurveillance continue pendant l'inhalation, puis jusqu'à la disparition des effets éventuels (maux de tête, vertiges, nausées, agitation, somnolence) et le retour à l'état de vigilance habituel. Ne pas conduire ni utiliser de machine avant ce retour. Rester sur place sous surveillance avant de quitter le lieu de vaccination."].join("\n\n");}
+function meoOpt(id){return '<label class="chk"><input type="checkbox" id="'+id+'"'+(MEO?" checked":"")+'> Proposer l\'administration sous MEOPA, sous surveillance (texte général ajouté à l\'ordonnance)</label>';}
 function isSel(e,c){var k=e.v;return SEL[k]===undefined?(c==="reco"||c==="extra"):SEL[k];}
 function rxBox(P,out){
  var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
@@ -1585,7 +1588,7 @@ function rxBox(P,out){
  var warn=(PR.rpps&&PR.rpps.length!==11)?'<p class="note warn">RPPS à vérifier, 11 chiffres attendus.</p>':"";
  var pl=patLines(P),nmv=document.getElementById("pname").value.trim();
  var pat='<div class="rxpat"><label for="rxPat"><b>Patient</b></label><input type="text" id="rxPat" value="'+esc(nmv)+'" placeholder="Nom et prénom, à compléter à la main si laissé vide"><div class="rxnee">'+esc(pl[1])+'</div></div>';
- return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Le texte reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button><label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
+ return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Le texte reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button>'+meoOpt("rxMeo")+'<label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
 }
 var SELB={};
 function bioSel(b){return SELB[b.l]===undefined?!b.opt:SELB[b.l];}
@@ -1716,6 +1719,8 @@ h+=rxBox(P,out)+bioBox(P,out);
  [].forEach.call(res.querySelectorAll("input.bpick"),function(b){b.onchange=function(){SELB[b.getAttribute("data-k")]=b.checked;var y=window.scrollY;render();window.scrollTo(0,y);};});
  var btx=document.getElementById("bioText");
  if(btx){var fitb=function(){btx.style.height="auto";btx.style.height=(btx.scrollHeight+4)+"px";};fitb();btx.oninput=fitb;}
+ var rmo=document.getElementById("rxMeo");
+ if(rmo)rmo.onchange=function(){MEO=rmo.checked;var y=window.scrollY;render();window.scrollTo(0,y);};
  var rtx=document.getElementById("rxText");
  if(rtx){var fit=function(){rtx.style.height="auto";rtx.style.height=(rtx.scrollHeight+4)+"px";};fit();rtx.oninput=fit;}
  var rpt=document.getElementById("rxPat");
@@ -2698,6 +2703,7 @@ function buildT(T,L){
   it.prods.forEach(function(pr,i){out.push(partText(T,it,pr,i,n));out.push("");n++;});
  });
  if(n===1)out.push("Aucun vaccin sélectionné.");
+ else if(MEO)out.push(meoTxt());
  return out.join("\n").replace(/\n+$/,"");
 }
 function prodTableT(T,L){
@@ -2741,7 +2747,7 @@ function renderT(){
  var Lh=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
  var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(Lh.length?Lh.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné, à saisir dans l\'onglet Calendrier vaccinal, étape « Prescripteur »</span>')+'</div></div>';
  var pl=patL(T);
- h+='<div class="rxbox"><h3>Ordonnance de vaccins du voyageur</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Les dates sont calculées à partir de la consultation et du départ. Le texte reste modifiable avant copie ou impression.</p>'+prodTableT(T,L)+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateL(T))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE</div><textarea id="t_rx">'+esc(buildT(T,L))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="t_print">Imprimer l\'ordonnance</button><button type="button" id="t_copy">Copier le texte</button><label class="chk"><input type="checkbox" id="t_costOn"'+(COSTON?" checked":"")+'> Joindre l\'estimation du coût à l\'ordonnance</label></div></div>';
+ h+='<div class="rxbox"><h3>Ordonnance de vaccins du voyageur</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Les dates sont calculées à partir de la consultation et du départ. Le texte reste modifiable avant copie ou impression.</p>'+prodTableT(T,L)+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateL(T))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE</div><textarea id="t_rx">'+esc(buildT(T,L))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="t_print">Imprimer l\'ordonnance</button><button type="button" id="t_copy">Copier le texte</button>'+meoOpt("t_meo")+'<label class="chk"><input type="checkbox" id="t_costOn"'+(COSTON?" checked":"")+'> Joindre l\'estimation du coût à l\'ordonnance</label></div></div>';
  var CT=costT(T,L);LASTCOST=CT;h+=CT.html;
  h+='<p class="foot">Outil d\'aide fondé sur les « Recommandations sanitaires aux voyageurs » du HCSP, édition 2026, en version simplifiée pour un séjour conventionnel. Usage réservé aux professionnels de santé. Il ne remplace ni l\'avis d\'un centre de vaccinations internationales ni le jugement du prescripteur.</p>';
  box.innerHTML=h;
@@ -2754,6 +2760,8 @@ function renderT(){
  if(m2)m2.onchange=function(){COV.mut=m2.checked;keep();};
  if(a2)a2.onchange=function(){COV.ald=a2.checked;keep();};
  if(co)co.onchange=function(){COSTON=co.checked;};
+ var tmo=$("t_meo");
+ if(tmo)tmo.onchange=function(){MEO=tmo.checked;keep();};
  var pb=$("t_print"),cb=$("t_copy");
  if(pb)pb.onclick=printT;if(cb)cb.onclick=function(){copyT(cb);};
 }
