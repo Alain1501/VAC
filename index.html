@@ -78,6 +78,11 @@ details.more>div{margin-top:10px}
 details.cat .opt{font-weight:500;color:#6b7280;font-size:.8rem;margin-left:6px}
 #hist_more details.cat>div{padding:4px 16px 8px}
 .rsec{margin:18px 0 0}
+.lnk{border:0!important;background:none!important;padding:0 4px!important;color:var(--c,#1d4f91);text-decoration:underline;font-size:.85rem;cursor:pointer;box-shadow:none!important}
+.prodmore{margin:0 0 12px}
+.bpicks{list-style:none;padding:0;margin:0 0 12px}
+.bpicks li{padding:6px 0;border-bottom:1px solid #edf0f3}
+.bmot{margin:2px 0 0 26px;font-size:.8rem;color:#6b7280;line-height:1.4}
 .rsec>div>.rxbox,.rsec>div>.costbox{margin:0;border:0;padding:0;box-shadow:none;border-radius:0;background:none}
 .rsec>div{padding:14px 16px 16px}
 .rsec>div>.costbox{margin:0}
@@ -1665,7 +1670,7 @@ function prHeaderLines(){
 function dateLine(P){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+fmt(P.now);}
 var SEL={},MEO=false;
 function meoTxt(){return ["Administration sous MEOPA, sous surveillance\nVaccination réalisée sous MEOPA (mélange équimolaire oxygène protoxyde d'azote) par un professionnel de santé formé, avec masque. L'inhalation débute au moins 3 minutes avant l'injection, avec maintien du contact verbal, et se poursuit pendant le geste. La durée d'inhalation ne dépasse pas la durée du geste, 60 minutes au maximum. L'administration est arrêtée immédiatement en cas de perte du contact verbal.","Contre-indications à vérifier avant l'administration\nHypertension intracrânienne, altération de l'état de conscience, patient nécessitant une ventilation en oxygène pur, pneumothorax ou distension gazeuse, traumatisme facial gênant l'application du masque, injection intraoculaire récente de gaz, carence en vitamine B12 ou en folates non substituée.","Surveillance\nSurveillance continue pendant l'inhalation, puis jusqu'à la disparition des effets éventuels (maux de tête, vertiges, nausées, agitation, somnolence) et le retour à l'état de vigilance habituel. Ne pas conduire ni utiliser de machine avant ce retour. Rester sur place sous surveillance avant de quitter le lieu de vaccination."].join("\n\n");}
-function meoOpt(id){return '<label class="chk"><input type="checkbox" id="'+id+'"'+(MEO?" checked":"")+'> Proposer l\'administration sous MEOPA, sous surveillance (texte général ajouté à l\'ordonnance)</label>';}
+function meoOpt(id){return '<label class="chk"><input type="checkbox" id="'+id+'"'+(MEO?" checked":"")+'> Ajouter le texte MEOPA</label>';}
 function isSel(e,c){var k=e.v;return SEL[k]===undefined?(c==="reco"||c==="extra"):SEL[k];}
 function rxBox(P,out){
  var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
@@ -1673,7 +1678,7 @@ function rxBox(P,out){
  var warn=(PR.rpps&&PR.rpps.length!==11)?'<p class="note warn">RPPS à vérifier, 11 chiffres attendus.</p>':"";
  var pl=patLines(P),nmv=document.getElementById("pname").value.trim();
  var pat='<div class="rxpat"><label for="rxPat"><b>Patient</b></label><input type="text" id="rxPat" value="'+esc(nmv)+'" placeholder="Nom et prénom, à compléter à la main si laissé vide"><div class="rxnee">'+esc(pl[1])+'</div></div>';
- return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 6px">Cocher les vaccins dans la liste ci-dessus, l\'ordonnance se met à jour. Le texte reste modifiable avant copie ou impression.</p><div class="pickbar"><button type="button" id="selAll">Tout cocher</button><button type="button" id="selNone">Tout décocher</button></div>'+prodTable(P,out)+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button>'+meoOpt("rxMeo")+'<label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
+ return '<div class="rxbox"><h3>Ordonnance</h3><p class="note" style="margin:0 0 8px">Les vaccins cochés plus haut figurent dans l\'ordonnance, texte modifiable. <span class="pickbar" style="display:inline"><button type="button" id="selAll" class="lnk">Tout cocher</button> <button type="button" id="selNone" class="lnk">Tout décocher</button></span></p><details class="more prodmore"><summary>Changer le produit prescrit</summary>'+prodTable(P,out)+'</details>'+warn+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div>'+pat+'<div class="rxtitle">ORDONNANCE</div><textarea id="rxText">'+esc(buildRx(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="rxPrint">Imprimer l\'ordonnance</button><button type="button" id="rxCopy">Copier le texte</button><button type="button" id="rxHead">Modifier l\'en-tête</button>'+meoOpt("rxMeo")+'<label class="chk"><input type="checkbox" id="rxCostOn" checked> Joindre l\'estimation du coût sur une page séparée</label></div>'+costBlock(P,out).html+'</div>';
 }
 var SELB={};
 function bioSel(b){return SELB[b.l]===undefined?!b.opt:SELB[b.l];}
@@ -1682,12 +1687,14 @@ function bioWhen(b,P){
  return "À réaliser dès maintenant, avant toute vaccination liée à cette indication.";
 }
 function buildBio(P,out){
- var L=[],i=1;
+ var L=[],i=1,now=false;
  out.bio.forEach(function(b){
   if(!bioSel(b))return;
-  L.push(i+". "+b.l);L.push("   Motif, "+b.w);L.push("   "+bioWhen(b,P));L.push("");i++;
+  L.push(i+". "+b.l+(b.win?"\n   "+bioWhen(b,P):""));if(b.win)L.push("");i++;
+  if(!b.win)now=true;
  });
  if(i===1)L.push("Aucun examen sélectionné.");
+ else if(now)L.push("À réaliser dès maintenant, avant toute vaccination liée à cette indication.");
  return L.join("\n").replace(/\n+$/,"");
 }
 function bioBox(P,out){
@@ -1695,8 +1702,8 @@ function bioBox(P,out){
  var L=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
  var head='<div class="rxhead">'+(hasLogo?'<div><img src="'+PR.logo+'" alt="Logo"></div>':'')+'<div class="rxpr">'+(L.length?L.map(function(l,i){return i===0?'<b>'+esc(l)+'</b>':esc(l);}).join("<br>"):'<span class="empty">En-tête du prescripteur non renseigné</span>')+'</div></div>';
  var pl=patLines(P);
- var pick='<ul class="n bpicks">'+out.bio.map(function(b){return '<li><label class="chk"><input type="checkbox" class="bpick" data-k="'+esc(b.l)+'"'+(bioSel(b)?" checked":"")+'> '+esc(b.l)+(b.opt?' <small>(facultatif)</small>':'')+'</label></li>';}).join("")+'</ul>';
- return '<div class="rxbox" id="bioBox"><h3>Ordonnance de biologie, à part</h3><p class="note" style="margin:0 0 6px">Sérologies prévues par le calendrier 2026 pour ce patient. Cocher ou décocher les examens, le texte se met à jour.</p>'+pick+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE DE BIOLOGIE</div><textarea id="bioText">'+esc(buildBio(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="bioPrint">Imprimer l\'ordonnance de biologie</button><button type="button" id="bioCopy">Copier le texte</button></div></div>';
+ var pick='<ul class="n bpicks">'+out.bio.map(function(b){return '<li><label class="chk"><input type="checkbox" class="bpick" data-k="'+esc(b.l)+'"'+(bioSel(b)?" checked":"")+'> '+esc(b.l)+(b.opt?' <small>(facultatif)</small>':'')+'</label><div class="bmot">'+esc(b.w)+'</div></li>';}).join("")+'</ul>';
+ return '<div class="rxbox" id="bioBox"><h3>Ordonnance de biologie, à part</h3><p class="note" style="margin:0 0 6px">Cocher ou décocher les examens, l\'ordonnance se met à jour. Le motif de chaque examen est indiqué ici et ne figure pas sur l\'ordonnance.</p>'+pick+'<div class="sheet">'+head+'<div class="rxdate">'+esc(dateLine(P))+'</div><div class="rxpat"><b>'+esc(pl[0])+'</b><div class="rxnee">'+esc(pl[1])+'</div></div><div class="rxtitle">ORDONNANCE DE BIOLOGIE</div><textarea id="bioText">'+esc(buildBio(P,out))+'</textarea><div class="rxsig">Signature et cachet du prescripteur</div></div><div class="btns"><button type="button" class="p" id="bioPrint">Imprimer l\'ordonnance de biologie</button><button type="button" id="bioCopy">Copier le texte</button></div></div>';
 }
 function rxBlocks(body){
  return body.split(/\n\s*\n/).map(function(b){return b.replace(/\s+$/,"");}).filter(function(b){return b.trim();}).map(function(b){
