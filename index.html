@@ -72,6 +72,13 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::before{content:"+\00a0"}
 details.more[open]>summary::before{content:"\2212\00a0"}
 details.more>div{margin-top:10px}
+details.cat{flex:0 0 100%;width:100%;margin:6px 0 0;border-top:1px solid #e5e7eb;padding-top:8px}
+details.cat>summary{cursor:pointer;font-size:.84rem;font-weight:600;color:#374151;list-style:none}
+details.cat>summary::-webkit-details-marker{display:none}
+details.cat>summary::before{content:"\25B8\00a0"}
+details.cat[open]>summary::before{content:"\25BE\00a0"}
+details.cat .cn{color:var(--c,var(--navy));font-weight:600}
+details.cat>div{margin-top:8px}
 .stepbar{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
 .hx{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;padding:8px 0;border-bottom:1px solid #edf0f3;flex-wrap:wrap;font-size:.9rem}
 .hx .hl{flex:1 1 240px}
@@ -574,6 +581,21 @@ var GROUPS=[
   note:"Les recommandations pour les déficits immunitaires sont en cours d'actualisation. Les vaccins vivants atténués sont contre-indiqués de principe."},
  {id:"sit",t:"Contact ou situation ponctuelle ?",list:G_SIT,common:{all:["cocooning","contact_immuno","contact_rougeole","contact_varicelle","contact_hepA"]}}
 ];
+var CATS={
+ comorb:[["Respiratoire",["asthme","asthme_sev","bpco","mucov"]],["Cœur et vaisseaux",["cardio","ic","hta"]],["Métabolique",["diab","diab_ne","obes40","obes"]],["Rein et foie",["irc","neph","hepat"]],["Sang et cancer",["sca","hemo","cancer"]],["Neurologie et psychiatrie",["neuro","psy"]],["Autres",null]],
+ expo:[["Sexualité et IST",["hsh","multi","trans_multi","prostitution","partenaire_mpox"]],["Addictions et milieux de vie",["ud","detenu","inst_psy","inst_handicap","ehpad","medsoc"]],["Hépatites",["entourage_vhb","transfusion","vhc","endemie_vhb","depart","famille_hepA"]],["Tuberculose, précarité et collectivité",["tb_pays","tb_fam","precarite","idf","collectivite","migrant"]],["Antécédents et séjours",["sejour_guyane","mpox_atcd","chik_confirme","dengue_preuve","rougeole_atcd"]],["Autres",null]]
+};
+function catHtml(gid,rest,lab,chk){
+ var cats=CATS[gid];if(!cats)return rest.map(lab).join("");
+ var used={},out="";
+ cats.forEach(function(c){
+  var its=c[1]?rest.filter(function(it){return c[1].indexOf(it.id)>-1;}):rest.filter(function(it){return !cats.some(function(k){return k[1]&&k[1].indexOf(it.id)>-1;});});
+  if(!its.length)return;
+  var n=its.filter(function(it){return chk[it.id];}).length;
+  out+='<details class="cat"'+(n?" open":"")+'><summary>'+esc(c[0])+' <span class="cn">'+(n?"("+n+" cochée"+(n>1?"s":"")+")":"")+'</span></summary><div class="tags">'+its.map(lab).join("")+'</div></details>';
+ });
+ return out;
+}
 function renderGroup(g,band){
  var chk={};
  [].forEach.call(document.querySelectorAll("#s_"+g.id+" input.flag:checked"),function(e){chk[e.value]=1;});
@@ -586,11 +608,18 @@ function renderGroup(g,band){
  function lab(it){return '<label class="tag"><input type="checkbox" class="flag" value="'+it.id+'"'+(chk[it.id]?" checked":"")+'><span>'+esc(it.l)+'</span></label>';}
  document.getElementById("g_"+g.id).innerHTML='<button type="button" class="seg nonebtn on" data-g="'+g.id+'">Rien</button>'+first.map(lab).join("");
  if(g.common){
-  document.getElementById("gm_"+g.id).innerHTML=rest.map(lab).join("");
+  document.getElementById("gm_"+g.id).innerHTML=catHtml(g.id,rest,lab,chk);
+  if(CATS[g.id]&&Object.keys(chk).some(function(k){return rest.some(function(it){return it.id===k;});}))document.getElementById("m_"+g.id).open=true;
   document.getElementById("ms_"+g.id).textContent="Autres facteurs ("+rest.length+")";
  }
  g.band=band;
 }
+document.addEventListener("change",function(e){
+ var t=e.target;if(!t||!t.classList||!t.classList.contains("flag"))return;
+ var d=t.closest&&t.closest("details.cat");if(!d)return;
+ var n=d.querySelectorAll("input.flag:checked").length;
+ d.querySelector(".cn").textContent=n?"("+n+" cochée"+(n>1?"s":"")+")":"";
+});
 (function(){
  var h="";
  GROUPS.forEach(function(g){
