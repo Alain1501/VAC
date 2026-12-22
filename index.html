@@ -317,7 +317,7 @@ h3.cat{border-radius:14px;padding:9px 14px}
 .mapsel{font-weight:800;color:var(--ink)}
 @media(max-width:700px){.mapwrap{aspect-ratio:1000/620}.mapctl button{width:46px;height:46px}.maptools .mlab{flex-basis:100%}}
 }
-.k-ind{--c:#1d4f91}.k-rec{--c:#1f7a4d}.k-cas{--c:#b26a00}.k-ci{--c:#b3261e}.k-non{--c:#5b6474}
+.k-ind{--c:#1d4f91}.k-rec{--c:#1f7a4d}.k-cas{--c:#b26a00}.k-ci{--c:#b3261e}.k-non{--c:#5b6474}.k-ver{--c:#b26a00}
 .lgd{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 4px;background:#fff}.lgd>b{display:block;font-size:.84rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .lgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 16px;font-size:.86rem}.lgl span{display:block;position:relative;padding-left:22px}.lgl i{position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:3px;background:var(--c)}.lgl u{text-decoration:none;font-weight:700;color:var(--c);display:block}
 #res .item,#t_res .item{border-left:5px solid var(--c);padding-left:14px;border-radius:6px}#res .item:hover,#t_res .item:hover{transform:none}
@@ -2933,7 +2933,7 @@ function evalT(T){
   if(aY<15&&T.long&&!T.imm)add("ind","BCG","Indiquée, enfant de moins de 15 ans en séjour de plus d'un mois dans un pays à forte incidence de tuberculose (priorité aux moins de 5 ans). IDR préalable à partir de 6 ans ou si séjour antérieur de plus d'un mois en zone à forte incidence. À administrer 6 à 8 semaines avant le départ, aucune autre vaccination dans le même bras pendant 3 mois.",[{o:["61077869"],n:1,step:[],need:42,lab:"tuberculose, BCG"}]);
   else non("BCG","Non indiquée. Elle concerne l'enfant de moins de 15 ans en séjour de plus d'un mois, sans immunodépression, dans un pays à forte incidence de tuberculose.");
  }
- if(rg.ext)add("non","Autres vaccins non calculés pour cette zone","Typhoïde, dengue, chikungunya et paludisme ne sont pas intégrés pour cette zone. À vérifier auprès d'un centre de vaccinations internationales si le séjour est à risque.",null);
+ if(rg.ext)add("ver","Typhoïde, dengue, chikungunya et paludisme","À vérifier pour cette zone auprès d'un centre de vaccinations internationales si le séjour est à risque.",null);
  return L;
 }
 
@@ -3062,7 +3062,7 @@ function prodTableT(T,L){
 }
 function patL(T){var nm=$("t_name").value.trim();return ["Patient"+(nm?" "+nm:" ..............................................."),"Né(e) le "+dstr(T.dob)+" ("+ageTxt(T.aM)+")"];}
 function dateL(T){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+dstr(T.now);}
-var GL=[["ind","Indiqués"],["ci","Indiqués mais non réalisables"],["non","Non indiqués"]];
+var GL=[["ind","Indiqués"],["ci","Indiqués mais non réalisables"],["non","Non indiqués"],["ver","À vérifier"]];
 function renderT(){
  mapSync();qSync();var box=$("t_res"),T=readT();
  if(!T){box.innerHTML='<p class="empty">Saisir la date de naissance et la date de départ pour afficher les vaccins du voyageur.</p>';LAST=null;return;}
