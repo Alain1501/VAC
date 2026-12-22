@@ -72,13 +72,17 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::before{content:"+\00a0"}
 details.more[open]>summary::before{content:"\2212\00a0"}
 details.more>div{margin-top:10px}
-details.cat{flex:0 0 100%;width:100%;margin:6px 0 0;border-top:1px solid #e5e7eb;padding-top:8px}
-details.cat>summary{cursor:pointer;font-size:.84rem;font-weight:600;color:#374151;list-style:none}
+details.cat{flex:0 0 100%;width:100%;margin:8px 0 0;border:1px solid #d9dee6;border-radius:12px;background:#fff;overflow:hidden}
+details.cat>summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 16px;font-size:.95rem;font-weight:600;color:#1f2937;list-style:none;user-select:none}
 details.cat>summary::-webkit-details-marker{display:none}
-details.cat>summary::before{content:"\25B8\00a0"}
-details.cat[open]>summary::before{content:"\25BE\00a0"}
-details.cat .cn{color:var(--c,var(--navy));font-weight:600}
-details.cat>div{margin-top:8px}
+details.cat>summary:hover{background:#f6f7f9}
+details.cat>summary .ct{flex:1}
+details.cat>summary::after{content:"";width:8px;height:8px;border-right:2px solid #6b7280;border-bottom:2px solid #6b7280;transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .15s}
+details.cat[open]>summary::after{transform:rotate(-135deg);margin:4px 2px 0 0}
+details.cat[open]>summary{border-bottom:1px solid #e5e7eb;background:#f6f7f9}
+details.cat .cn{display:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--c,var(--navy));color:#fff;font-size:.78rem;font-weight:700;align-items:center;justify-content:center}
+details.cat .cn.on{display:inline-flex}
+details.cat>div{padding:14px 16px 16px;margin:0}
 .stepbar{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
 .hx{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;padding:8px 0;border-bottom:1px solid #edf0f3;flex-wrap:wrap;font-size:.9rem}
 .hx .hl{flex:1 1 240px}
@@ -583,7 +587,10 @@ var GROUPS=[
 ];
 var CATS={
  comorb:[["Respiratoire",["asthme","asthme_sev","bpco","mucov"]],["Cœur et vaisseaux",["cardio","ic","hta"]],["Métabolique",["diab","diab_ne","obes40","obes"]],["Rein et foie",["irc","neph","hepat"]],["Sang et cancer",["sca","hemo","cancer"]],["Neurologie et psychiatrie",["neuro","psy"]],["Autres",null]],
- expo:[["Sexualité et IST",["hsh","multi","trans_multi","prostitution","partenaire_mpox"]],["Addictions et milieux de vie",["ud","detenu","inst_psy","inst_handicap","ehpad","medsoc"]],["Hépatites",["entourage_vhb","transfusion","vhc","endemie_vhb","depart","famille_hepA"]],["Tuberculose, précarité et collectivité",["tb_pays","tb_fam","precarite","idf","collectivite","migrant"]],["Antécédents et séjours",["sejour_guyane","mpox_atcd","chik_confirme","dengue_preuve","rougeole_atcd"]],["Autres",null]]
+ expo:[["Sexualité et IST",["hsh","multi","trans_multi","prostitution","partenaire_mpox"]],["Addictions et milieux de vie",["ud","detenu","inst_psy","inst_handicap","ehpad","medsoc"]],["Hépatites",["entourage_vhb","transfusion","vhc","endemie_vhb","depart","famille_hepA"]],["Tuberculose, précarité et collectivité",["tb_pays","tb_fam","precarite","idf","collectivite","migrant"]],["Antécédents et séjours",["sejour_guyane","mpox_atcd","chik_confirme","dengue_preuve","rougeole_atcd"]],["Autres",null]],
+ pro:[["Santé, petite enfance et handicap",["pro_sante","pro_ped","pro_nourrisson","pro_handicap"]],["Sang, laboratoires et lieux à risque",["pro_sang","thanato","pro_tb","pro_mening","pro_lieux_sex"]],["Eaux, animaux et environnement",["pro_eaux","pro_lepto","loisir_lepto","pro_rage","chiro","aviaire"]],["Industrie, restauration et voyages",["pro_soudeur","pro_resto","navigant"]],["Autres",null]],
+ immuno:[["Infection par le VIH",["vih"]],["Traitements immunosuppresseurs",["cortico","immunosupp","chimio"]],["Greffes",["greffe_organe","greffe_csh","attente_greffe"]],["Déficits immunitaires et asplénie",["deficit_imm","asplenie","complement"]],["Autres",null]],
+ sit:[["Entourage de nourrissons et de personnes fragiles",["cocooning","contact_immuno","entourage_nourrisson"]],["Contact d'un cas",["contact_rougeole","contact_varicelle","contact_hepA","contact_iim","contact_mpox"]],["Autres",null]]
 };
 function catHtml(gid,rest,lab,chk){
  var cats=CATS[gid];if(!cats)return rest.map(lab).join("");
@@ -592,7 +599,7 @@ function catHtml(gid,rest,lab,chk){
   var its=c[1]?rest.filter(function(it){return c[1].indexOf(it.id)>-1;}):rest.filter(function(it){return !cats.some(function(k){return k[1]&&k[1].indexOf(it.id)>-1;});});
   if(!its.length)return;
   var n=its.filter(function(it){return chk[it.id];}).length;
-  out+='<details class="cat"'+(n?" open":"")+'><summary>'+esc(c[0])+' <span class="cn">'+(n?"("+n+" cochée"+(n>1?"s":"")+")":"")+'</span></summary><div class="tags">'+its.map(lab).join("")+'</div></details>';
+  out+='<details class="cat"'+(n?" open":"")+'><summary><span class="ct">'+esc(c[0])+'</span><span class="cn'+(n?' on':'')+'">'+(n||"")+'</span></summary><div class="tags">'+its.map(lab).join("")+'</div></details>';
  });
  return out;
 }
@@ -606,6 +613,11 @@ function renderGroup(g,band){
   rest=items.filter(function(it){return ids.indexOf(it.id)<0;});
  } else first=items;
  function lab(it){return '<label class="tag"><input type="checkbox" class="flag" value="'+it.id+'"'+(chk[it.id]?" checked":"")+'><span>'+esc(it.l)+'</span></label>';}
+ if(CATS[g.id]){
+  document.getElementById("g_"+g.id).innerHTML='<button type="button" class="seg nonebtn on" data-g="'+g.id+'">Rien</button>'+catHtml(g.id,items,lab,chk);
+  if(g.common){document.getElementById("gm_"+g.id).innerHTML="";document.getElementById("m_"+g.id).style.display="none";}
+  g.band=band;return;
+ }
  document.getElementById("g_"+g.id).innerHTML='<button type="button" class="seg nonebtn on" data-g="'+g.id+'">Rien</button>'+first.map(lab).join("");
  if(g.common){
   document.getElementById("gm_"+g.id).innerHTML=catHtml(g.id,rest,lab,chk);
@@ -618,7 +630,7 @@ document.addEventListener("change",function(e){
  var t=e.target;if(!t||!t.classList||!t.classList.contains("flag"))return;
  var d=t.closest&&t.closest("details.cat");if(!d)return;
  var n=d.querySelectorAll("input.flag:checked").length;
- d.querySelector(".cn").textContent=n?"("+n+" cochée"+(n>1?"s":"")+")":"";
+ var cn=d.querySelector(".cn");cn.textContent=n||"";cn.classList.toggle("on",n>0);
 });
 (function(){
  var h="";
