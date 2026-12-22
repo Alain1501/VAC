@@ -72,6 +72,25 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::before{content:"+\00a0"}
 details.more[open]>summary::before{content:"\2212\00a0"}
 details.more>div{margin-top:10px}
+.fsr{margin:2px 0 18px}
+.fsl{display:block;font-size:.82rem;font-weight:600;color:#4b5563;margin:0 0 6px 2px}
+.fsw{position:relative}
+.fsi{width:100%;box-sizing:border-box;padding:13px 16px 13px 44px;font-size:1rem;border:1px solid #cbd2dc;border-radius:12px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>") no-repeat 15px 50%;color:#111827}
+.fsi:focus{outline:2px solid #1d4f91;outline-offset:1px;border-color:#1d4f91}
+.fsu{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #cbd2dc;border-radius:12px;box-shadow:0 8px 24px rgba(17,24,39,.12);max-height:340px;overflow:auto}
+.fsu li{padding:9px 12px;border-radius:8px;cursor:pointer}
+.fsu li.on,.fsu li:hover{background:#eef2f7}
+.fsu li .fl{font-weight:600;font-size:.93rem;color:#111827}
+.fsu li .fp{font-size:.78rem;color:#6b7280;margin-top:1px}
+.fsu li.none{cursor:default;color:#6b7280;font-size:.88rem}
+.fsu li.none:hover{background:none}
+.fsu mark{background:#fde9a8;color:inherit;border-radius:3px;padding:0 1px}
+.fsc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fsc:empty{display:none}
+.fsc .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 13px;border-radius:999px;background:#eef2f7;border:1px solid #cbd2dc;font-size:.86rem;font-weight:600;color:#1f2937}
+.fsc .chip small{font-weight:500;color:#6b7280}
+.fsc .chip button{border:0;background:#d5dbe4;color:#374151;width:20px;height:20px;border-radius:50%;line-height:18px;font-size:.9rem;cursor:pointer;padding:0}
+.fsc .chip button:hover{background:#b3261e;color:#fff}
 details.cat{flex:0 0 100%;width:100%;margin:8px 0 0;border:1px solid #d9dee6;border-radius:12px;background:#fff;overflow:hidden}
 details.cat>summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 16px;font-size:.95rem;font-weight:600;color:#1f2937;list-style:none;user-select:none}
 details.cat>summary::-webkit-details-marker{display:none}
@@ -585,6 +604,11 @@ var GROUPS=[
   note:"Les recommandations pour les déficits immunitaires sont en cours d'actualisation. Les vaccins vivants atténués sont contre-indiqués de principe."},
  {id:"sit",t:"Contact ou situation ponctuelle ?",list:G_SIT,common:{all:["cocooning","contact_immuno","contact_rougeole","contact_varicelle","contact_hepA"]}}
 ];
+var FS_PH={comorb:"Tapez une maladie : diabète, BPCO, cancer, rein, foie…",immuno:"Tapez un terrain ou un traitement : VIH, greffe, corticoïdes, chimiothérapie…",pro:"Tapez un métier ou un loisir : soudeur, crèche, pêche, vétérinaire…",expo:"Tapez une exposition : prison, migrant, IST, précarité, hépatite…",sit:"Tapez un contact : rougeole, varicelle, nourrisson, méningite…"};
+function fsBox(g){
+ if(!FS_PH[g])return "";
+ return '<div class="fsr" data-g="'+g+'"><label class="fsl" for="fs_in_'+g+'">Recherche rapide</label><div class="fsw"><input type="text" class="fsi" id="fs_in_'+g+'" data-g="'+g+'" autocomplete="off" spellcheck="false" placeholder="'+FS_PH[g]+'" role="combobox" aria-expanded="false" aria-controls="fs_list_'+g+'" aria-autocomplete="list"><ul class="fsu" id="fs_list_'+g+'" role="listbox" hidden></ul></div><div class="fsc" id="fs_chips_'+g+'" aria-live="polite"></div></div>';
+}
 var CATS={
  comorb:[["Respiratoire",["asthme","asthme_sev","bpco","mucov"]],["Cœur et vaisseaux",["cardio","ic","hta"]],["Métabolique",["diab","diab_ne","obes40","obes"]],["Rein et foie",["irc","neph","hepat"]],["Sang et cancer",["sca","hemo","cancer"]],["Neurologie et psychiatrie",["neuro","psy"]],["Autres",null]],
  expo:[["Sexualité et IST",["hsh","multi","trans_multi","prostitution","partenaire_mpox"]],["Addictions et milieux de vie",["ud","detenu","inst_psy","inst_handicap","ehpad","medsoc"]],["Hépatites",["entourage_vhb","transfusion","vhc","endemie_vhb","depart","famille_hepA"]],["Tuberculose, précarité et collectivité",["tb_pays","tb_fam","precarite","idf","collectivite","migrant"]],["Antécédents et séjours",["sejour_guyane","mpox_atcd","chik_confirme","dengue_preuve","rougeole_atcd"]],["Autres",null]],
@@ -635,7 +659,7 @@ document.addEventListener("change",function(e){
 (function(){
  var h="";
  GROUPS.forEach(function(g){
-  h+='<details class="section" id="s_'+g.id+'"><summary><span class="section-title">'+g.t+'</span><span class="section-badge zero" id="b_'+g.id+'">Rien</span></summary><div class="section-body"><div class="tags" id="g_'+g.id+'"></div>'
+  h+='<details class="section" id="s_'+g.id+'"><summary><span class="section-title">'+g.t+'</span><span class="section-badge zero" id="b_'+g.id+'">Rien</span></summary><div class="section-body">'+fsBox(g.id)+'<div class="tags" id="g_'+g.id+'"></div>'
    +(g.common?'<details class="more" id="m_'+g.id+'"><summary id="ms_'+g.id+'"></summary><div class="tags" id="gm_'+g.id+'"></div></details>':'')
    +(g.note?'<p class="note">'+g.note+'</p>':'')
    +'<div class="stepbar"><button type="button" class="ghost" data-prev="'+g.id+'">Retour</button><button type="button" class="p" data-next="'+g.id+'">Suivant</button></div></div></details>';
@@ -2460,6 +2484,116 @@ function webToText(t){
 });
 f.addEventListener("input",function(){syncUI();});
 f.addEventListener("change",function(){syncUI();});
+/* ---------- Recherche rapide de facteurs ---------- */
+var FS_KW={"bpco": "bpco, emphysème, bronchite chronique, insuffisance respiratoire, oxygène, oxygénothérapie, tabac, poumon, respiratoire, dyspnée chronique", "asthme": "asthme, asthmatique, ventoline, salbutamol, bronchodilatateur, crise d'asthme, sibilants", "asthme_sev": "asthme sévère, asthme grave, corticoïdes inhalés, symbicort, seretide, omalizumab, xolair, biothérapie asthme, traitement de fond continu", "mucov": "mucoviscidose, cftr, fibrose kystique, kystique, cystic fibrosis, mucoviscidose enfant", "ic": "insuffisance cardiaque, ic, cardiopathie congénitale, cyanogène, cyanose, fraction d'éjection, fevg, oedème pulmonaire, coeur, tétralogie de fallot", "cardio": "cardiopathie, valvulopathie, valve, rétrécissement aortique, insuffisance mitrale, coronaropathie, infarctus, angor, stent, pontage, trouble du rythme, fibrillation, acfa, pacemaker, avc, accident vasculaire cérébral, ait, ischémie cérébrale, coeur", "hta": "hta, hypertension, tension élevée, hypertension compliquée, hta compliquée, hypertendu", "diab": "diabète, diabétique, diabète type 1, diabète type 2, dt1, dt2, insuline, metformine, glycémie, hba1c, sucre, antidiabétiques, glp1", "diab_ne": "diabète non équilibré, diabète déséquilibré, hba1c élevée, insuline, antidiabétiques oraux, diabète traité, hors régime seul", "irc": "insuffisance rénale, irc, dialyse, hémodialyse, dialysé, dialyse péritonéale, rein, créatinine, débit de filtration, dfg, greffe rénale en attente", "neph": "syndrome néphrotique, néphrose, protéinurie, albuminurie, oedèmes néphrotiques, glomérulonéphrite, rein", "hepat": "hépatopathie, cirrhose, hépatite b chronique, hépatite c chronique, vhb, vhc, alcool, alcoolique, foie, hépatique, stéatose, nash, cirrhotique", "obes40": "obésité, obésité morbide, obésité massive, imc 40, imc supérieur à 40, imc 40 ou plus, chirurgie bariatrique, bypass, sleeve, poids", "obes": "obésité, surpoids, imc 30, imc inférieur à 40, imc entre 30 et 40, poids", "sca": "drépanocytose, drépanocytaire, sca, sicklémie, anémie falciforme, hémoglobine s, hbss, crise vaso-occlusive, hydroxyurée", "hemo": "hémoglobinopathie, thalassémie, thrombocytopathie, maladie hématologique, hémopathie, anémie chronique, purpura thrombopénique, ptt, pti, leucémie, lymphome, myélome, hémophilie, maladie du sang, sang", "neuro": "maladie neuromusculaire, neurologique, myopathie, sclérose latérale, sla, myasthénie, sclérose en plaques, sep, parkinson, épilepsie, paraplégie, tétraplégie, atteinte diaphragmatique, paralysie, handicap moteur, infirmité motrice cérébrale, imc cérébrale", "psy": "trouble psychiatrique, psychiatrie, schizophrénie, bipolaire, dépression sévère, psychose, démence, alzheimer, maladie d'alzheimer, trisomie 21, trisomique, down, déficience intellectuelle", "cancer": "cancer, tumeur, tumeur maligne, néoplasie, carcinome, chimiothérapie, radiothérapie, oncologie, métastases, mélanome, sein, poumon, prostate, côlon", "autoimm": "maladie auto-immune, auto-immune, lupus, polyarthrite rhumatoïde, pr, spondylarthrite, crohn, rcuh, rectocolite, mici, psoriasis, sclérodermie, sjögren, vascularite, sarcoïdose, maladie inflammatoire, rhumatisme, thyroïdite", "breche": "brèche ostéoméningée, fistule de liquide céphalorachidien, fuite lcr, implant cochléaire, cochléaire, surdité, appareillage cochléaire, candidat implant, traumatisme crânien", "vih": "vih, sida, séropositif, séropositivité, infection par le vih, hiv, cd4, trithérapie, antirétroviraux", "chimio": "chimiothérapie, chimio, cytotoxique, anticancéreux, cure de chimio, traitement anticancéreux, immunothérapie, radiochimiothérapie, arrêtée depuis moins de 6 mois", "cortico": "corticothérapie, corticoïdes, cortisone, prednisone, prednisolone, solupred, cortancyl, bolus, méthylprednisolone, solumédrol, dexaméthasone, 10 mg par jour, corticoïdes au long cours", "immunosupp": "immunosuppresseur, immunosuppression, biothérapie, anti-tnf, adalimumab, humira, infliximab, remicade, étanercept, enbrel, tocilizumab, rituximab, méthotrexate, azathioprine, imurel, ciclosporine, tacrolimus, mycophénolate, cellcept, léflunomide, jak, tofacitinib, ustekinumab, vedolizumab", "greffe_organe": "greffe d'organe, greffé, transplanté, greffe rénale, greffe hépatique, greffe cardiaque, greffe pulmonaire, greffe de rein, greffe de foie, greffe de coeur, transplantation, anti-rejet", "greffe_csh": "greffe de moelle, greffe de cellules souches, csh, allogreffe, autogreffe, moelle osseuse, greffe hématopoïétique, cellules souches hématopoïétiques", "deficit_imm": "déficit immunitaire, déficit immunitaire primitif, deficit immunitaire héréditaire, agammaglobulinémie, dicv, déficit en igA, immunodéficience, hypogammaglobulinémie, granulomatose septique, scid, immunodéficit", "asplenie": "asplénie, hyposplénie, splénectomie, sans rate, rate, splénectomisé, drépanocytose asplénie, asplénie fonctionnelle, ablation de la rate", "complement": "déficit en complément, complément, properdine, c5, c6, c7, c8, c9, éculizumab, soliris, ravulizumab, ultomiris, anti-complément, hémoglobinurie paroxystique nocturne, hpn, syndrome hémolytique et urémique atypique, shua", "attente_greffe": "candidat à une greffe, liste d'attente de greffe, en attente de greffe, pré-greffe, avant greffe, greffe prévue, inscrit sur liste de greffe", "pro_sante": "professionnel de santé, médecin, infirmier, infirmière, ide, aide-soignant, as, sage-femme, kiné, kinésithérapeute, dentiste, pharmacien, étudiant en médecine, étudiant infirmier, externe, interne, ambulancier, brancardier, hôpital, soignant, personnel hospitalier, étudiant en santé", "pro_ped": "petite enfance, crèche, assistante maternelle, assistant maternel, nounou, baby-sitter, auxiliaire de puériculture, éducateur de jeunes enfants, atsem, garde d'enfants, puéricultrice", "pro_nourrisson": "nouveau-nés, nourrissons, néonatologie, maternité, pédiatrie, pmi, puériculture, sage-femme, contact nourrisson, moins de 6 mois, coqueluche professionnel", "pro_sang": "exposition au sang, secouriste, pompier, gardien de prison, surveillant pénitentiaire, policier, gendarme, tatoueur, tatouage, perceur, éboueur, égoutier, bénévole, piqûre, aes, accident d'exposition au sang, produits biologiques, hépatite b professionnelle, travailleur social à risque", "pro_soudeur": "soudeur, soudage, soudure, métallurgie, métallurgiste, fumées de soudage, chaudronnier, tuyauteur, ouvrier métallurgie, travail des métaux, fumées métalliques, pneumocoque soudeur", "thanato": "thanatopracteur, thanatopraxie, pompes funèbres, funéraire, embaumement, soins de conservation, croque-mort, corps du défunt", "pro_eaux": "eaux usées, égouts, assainissement, station d'épuration, hépatite a professionnelle, égoutier, stations de traitement, vidange, curage", "pro_resto": "restauration collective, cuisinier, cantine, cuisine collective, restauration, manipulation alimentaire, hépatite a restauration, traiteur, agroalimentaire", "pro_handicap": "structure collective handicap, personnel d'établissement pour handicapés, foyer d'accueil médicalisé, fam, mas, ime, accompagnant éducatif, aes, aide médico-psychologique, éducateur spécialisé, handicap", "pro_lepto": "leptospirose, curage de canaux, pisciculture, pisciculteur, égouts, pêcheur professionnel, plongeur professionnel, rats, rongeurs, eaux douces, berge, canaux, rizière, agriculteur eau", "loisir_lepto": "leptospirose loisir, baignade en eau douce, plongée, pêche, canoë, kayak, rafting, canyoning, lac, rivière, étang, sports nautiques d'eau douce, triathlon, pêche à la ligne, eau douce", "pro_rage": "rage, vétérinaire, abattoir, équarrisseur, fourrière, naturaliste, taxidermiste, garde-chasse, forestier, chauves-souris, laboratoire rage, animaux errants, morsure, animalier, élevage", "chiro": "chiroptérologue, chauves-souris, chauve-souris, spéléologue, spéléologie, grotte, rage chauve-souris, lyssavirus, naturaliste chauves-souris", "pro_mening": "laboratoire méningocoque, méningocoque en laboratoire, microbiologiste, personnel de laboratoire, laboratoire de recherche, culture de méningocoque, biologiste", "pro_tb": "tuberculose professionnelle, patients tuberculeux, laboratoire tuberculose, bacille de koch, bk, bcg professionnel, pneumologue, infirmier tuberculose, clat, phtisiologue, mycobactéries", "pro_lieux_sex": "lieu de consommation sexuelle, sauna, club échangiste, backroom, bar gay, sex-club, professionnel de lieu de rencontre, lieu de convivialité sexuelle", "navigant": "personnel navigant, navigant, hôtesse de l'air, steward, pilote, croisière, croisiériste, équipage, guide touristique, accompagnateur de voyageurs, tour operator, voyagiste, marin", "aviaire": "influenza aviaire, grippe aviaire, grippe porcine, virus influenza porcin, éleveur de volailles, éleveur de porcs, abattoir de volailles, volaillers, élevage, h5n1, vétérinaire volailles", "migrant": "migrant, primo-arrivant, réfugié, demandeur d'asile, mna, mineur non accompagné, étranger, nouvel arrivant, arrivée en france, ame, pass, exilé, sans-papiers, déplacé", "hsh": "hsh, homme ayant des relations avec des hommes, homosexuel, gay, bisexuel, msm, prep, rapports homosexuels, hommes entre hommes, hépatite a hsh, mpox hsh, hpv hsh", "multi": "partenaires multiples, multipartenaire, ist, infection sexuellement transmissible, infection sexuelle, syphilis, gonocoque, chlamydia, condylomes, prep, rapports non protégés, cegidd, ist récente, ist en cours", "trans_multi": "personne trans, transgenre, transsexuel, femme trans, homme trans, trans, partenaires multiples trans, mtf, ftm, transition de genre", "prostitution": "prostitution, travailleur du sexe, travailleuse du sexe, tds, escort, proxénétisme, tapin, prostitué, sexe tarifé", "partenaire_mpox": "partenaire mpox, colocataire mpox, très haut risque mpox, variole du singe, monkeypox, entourage mpox, conjoint à risque mpox, partage du lieu de vie mpox", "ud": "usage de drogues, toxicomane, toxicomanie, héroïne, cocaïne, injection, ivd, drogue injectable, sniff, intranasal, crack, slam, chemsex, shoot, caarud, csapa, substitution, méthadone, subutex, addiction", "detenu": "détenu, détention, prison, incarcéré, incarcération, maison d'arrêt, centre de détention, cpsf, cd melun, prisonnier, sortant de prison, usp pénitentiaire, milieu carcéral", "inst_psy": "institution psychiatrique, hôpital psychiatrique, hospitalisation psychiatrique, unité psychiatrique, psychiatrie fermée, résidence psy, foyer psychiatrique, cmp hospitalisé, usm, icnd, unité de soins psychiatriques", "inst_handicap": "établissement pour handicapés, internat handicap, institut médico-éducatif, ime, itep, établissement spécialisé enfance, jeunesse handicapée, foyer handicap, esat enfant, internat spécialisé, polyhandicap", "entourage_vhb": "entourage vhb, partenaire vhb, conjoint avec hépatite b, famille hépatite b, antigène hbs positif entourage, porteur hbs dans la famille, hépatite b dans l'entourage, contact sexuel vhb", "transfusion": "transfusions répétées, transfusion massive, dérivés du sang, hémophilie, hémophile, facteur viii, facteur ix, immunoglobulines, plasma, produits sanguins, polytransfusé, maladie de willebrand, thalassémie transfusée", "vhc": "vhc, hépatite c, hcv, infection par le vhc, hépatite c chronique, hépatite c guérie, antiviraux hépatite c, harvoni, epclusa, maviret", "endemie_vhb": "endémie vhb, zone d'endémie hépatite b, afrique subsaharienne, asie, chine, vietnam, moyen-orient, pays de forte endémie hépatite b, originaire d'afrique, originaire d'asie, séjour prolongé, europe de l'est, haute endémie", "depart": "départ imminent, voyage proche, départ prochain, voyage dans 1 mois, voyage bientôt, schéma accéléré, protection rapide, urgence voyage, hépatite b accélérée, zone d'endémie imminent", "famille_hepA": "famille hépatite a, pays endémie hépatite a, retour au pays, visite famille pays d'origine, maghreb, afrique, asie, turquie, pays à haute endémicité hépatite a, voyage au pays, enfants de migrants hépatite a", "ehpad": "ehpad, usld, maison de retraite, résidence pour personnes âgées, soins de longue durée, établissement d'hébergement personnes âgées dépendantes, résident, personne âgée institutionnalisée, grippe covid en ehpad", "medsoc": "soins de suite, ssr, médico-social, établissement d'hébergement, foyer, maison d'accueil spécialisée, mas, fam, convalescence, rééducation, centre de rééducation, séjour en ssr, hébergement collectif", "tb_pays": "tuberculose pays endémie, né dans un pays de forte endémie, parent originaire, séjour d'un mois, bcg enfant, afrique, asie, europe de l'est, amérique du sud, tuberculose enfant, voyage long, retour du pays", "tb_fam": "antécédent familial de tuberculose, tuberculose dans la famille, cas de tuberculose récent, entourage tuberculeux, contact tuberculose, bcg enfant, parent tuberculeux, cas de tb", "precarite": "précarité, précaire, sans domicile fixe, sdf, sans abri, habitat insalubre, surpeuplé, puma, protection universelle maladie, c2s, complémentaire santé solidaire, ame, bidonville, squat, hôtel social, 115, logement précaire, contacts adultes forte endémie", "idf": "île-de-france, idf, paris, seine-et-marne, melun, essonne, yvelines, val-de-marne, seine-saint-denis, val-d'oise, hauts-de-seine, résidence en île-de-france, région parisienne, bcg idf", "sejour_guyane": "guyane, séjour en guyane, cayenne, saint-laurent du maroni, fièvre jaune guyane, dengue guyane, voyage en guyane, résidence temporaire guyane, amazonie", "collectivite": "collectivité, crèche, école maternelle, maternelle, garderie, enfant préscolaire, halte-garderie, enfant en crèche, accueil collectif, petite section, moins de 6 ans en collectivité", "mpox_atcd": "mpox contractée, antécédent de mpox, variole du singe, monkeypox, mpox depuis 2022, mpox passée, déjà eu la mpox, infection mpox", "chik_confirme": "chikungunya confirmé, antécédent de chikungunya, chik, chikungunya 2025, chikungunya 2026, chikungunya réunion, chikungunya mayotte, arbovirose, pcr chikungunya positive, sérologie chikungunya", "dengue_preuve": "dengue documentée, antécédent de dengue, dengue confirmée, preuve de dengue, sérologie dengue positive, qdenga, enfant dengue, dengue 6 à 16 ans, dengue antérieure, dengue antilles", "rougeole_atcd": "antécédent de rougeole, rougeole certaine, a eu la rougeole, rougeole confirmée, rougeole passée, immunité rougeole, sérologie rougeole positive, rougeole ancienne, ror non nécessaire", "cocooning": "cocooning, futur contact nourrisson, naissance à venir, futur grand-parent, futur parent, entourage du nouveau-né, grand-parent, coqueluche cocooning, rappel dtcap entourage, grossesse conjoint, bébé à naître, père", "contact_immuno": "entourage d'immunodéprimé, contact d'une personne immunodéprimée, personne vulnérable, proche d'un patient greffé, proche d'un patient sous chimiothérapie, famille d'immunodéprimé, aidant, grippe entourage immunodéprimé, conjoint immunodéprimé", "entourage_nourrisson": "entourage d'un nourrisson à risque de grippe grave, nourrisson fragile, prématuré entourage, nourrisson cardiopathe entourage, nourrisson dbp entourage, grippe entourage nourrisson, famille nourrisson à risque", "contact_rougeole": "contact rougeole, cas de rougeole, exposition à la rougeole, épidémie de rougeole, rougeole dans l'entourage, post-exposition rougeole, ror post-exposition, immunoglobulines rougeole, cas groupés rougeole", "contact_varicelle": "contact varicelle, cas de varicelle, zona dans l'entourage, exposition varicelle, varicelle post-exposition, contact zona, depuis moins de 3 jours, vaccin varicelle post-exposition, enfant varicelleux", "contact_hepA": "contact hépatite a, cas d'hépatite a, entourage d'un cas d'hépatite a, ictère entourage, post-exposition hépatite a, moins de 14 jours, vaccination post-exposition, hépatite a dans la famille", "contact_iim": "contact méningocoque, infection invasive à méningocoque, iim, méningite à méningocoque, purpura fulminans, cas de méningite, chimioprophylaxie, rifampicine, contact d'un cas méningocoque a c w y, entourage méningite", "contact_mpox": "contact mpox, cas de mpox, exposition mpox, contact à risque mpox, monkeypox contact, variole du singe contact, post-exposition mpox, vaccination réactive mpox", "premature": "prématuré, prématurité, né avant 37 sa, né avant terme, grand prématuré, nouveau-né prématuré, terme inférieur à 37 semaines, enfant prématuré, petit terme", "mere_aghbs": "mère ag hbs, mère porteuse hépatite b, mère hbs positive, hépatite b maternelle, nourrisson de mère hbs, immunoglobulines anti-hbs naissance, porteuse chronique vhb, nouveau-né mère vhb", "mere_abrysvo": "mère vaccinée abrysvo, abrysvo grossesse, vrs maternel, vaccin vrs pendant la grossesse, vaccination vrs de la mère, beyfortus alternative, nirsevimab, 14 jours après vaccination", "dbp_card": "dysplasie bronchopulmonaire, dbp, cardiopathie congénitale nourrisson, moins de 24 mois, bronchodysplasie, oxygène à domicile, nourrisson cardiopathe, beyfortus risque, vrs nourrisson à risque, palivizumab, synagis"};
+var FS_GN={comorb:"Maladie chronique",immuno:"Immunodépression",pro:"Profession ou loisir",expo:"Exposition ou mode de vie",sit:"Contact ou situation",inf:"Nourrisson"};
+function fsNorm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g," ").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();}
+var FS_ITEMS=[];
+(function(){
+ GROUPS.forEach(function(g){
+  var cat={};if(CATS[g.id])CATS[g.id].forEach(function(c){if(c[1])c[1].forEach(function(i){cat[i]=c[0];});});
+  g.list.forEach(function(x){
+   var id=g.obj?x.id:x[0],l=g.obj?x.l:x[1],kw=FS_KW[id]||"";
+   var words={};fsNorm(l+" "+kw).split(" ").forEach(function(w){if(w)words[w]=1;});
+   FS_ITEMS.push({id:id,g:g.id,l:l,cat:cat[id]||(CATS[g.id]?"Autres":""),kws:kw.split(",").map(fsNorm).filter(Boolean),lab:fsNorm(l),words:Object.keys(words)});
+  });
+ });
+})();
+function fsLev(a,b){
+ if(Math.abs(a.length-b.length)>1)return 9;
+ var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i];}for(j=1;j<=b.length;j++)d[0][j]=j;
+ for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length];
+}
+function fsLev2(a,b){
+ var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i];}for(j=1;j<=b.length;j++)d[0][j]=j;
+ for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length];
+}
+function fsScore(it,toks,full){
+ var tot=0;
+ for(var k=0;k<toks.length;k++){
+  var t=toks[k],best=0,w;
+  if(it.lab.indexOf(t)===0)best=100;
+  for(var a=0;a<it.kws.length&&best<95;a++){
+   if(it.kws[a]===full||it.kws[a]===t)best=Math.max(best,98);
+   else if(it.kws[a].indexOf(t)===0)best=Math.max(best,85);
+  }
+  if(best<80)for(var i=0;i<it.words.length;i++){
+   w=it.words[i];
+   if(w===t)best=Math.max(best,90);
+   else if(w.indexOf(t)===0&&t.length>=2)best=Math.max(best,75);
+   else if(t.length>=3&&w.indexOf(t)>0)best=Math.max(best,45);
+   else if(t.length>=4&&w.length>=4&&(fsLev(t,w.slice(0,t.length))<=1||fsLev(t,w)<=1||(t.length>=8&&fsLev2(t,w)<=2)))best=Math.max(best,50);
+  }
+  if(!best)return 0;tot+=best;
+ }
+ return tot/toks.length;
+}
+function fsVisible(g){var s=document.getElementById("s_"+g);return !!s&&s.style.display!=="none";}
+function fsChecked(it){var e=document.querySelector('#s_'+it.g+' input.flag[value="'+it.id+'"]');return e&&e.checked;}
+var FS_CUR={},FS_SEL={};
+function fsRender(g){
+ var inp=document.getElementById("fs_in_"+g),ul=document.getElementById("fs_list_"+g),q=fsNorm(inp.value);
+ if(!q){ul.hidden=true;inp.setAttribute("aria-expanded","false");FS_CUR[g]=[];return;}
+ var toks=q.split(" ");
+ var res=FS_ITEMS.filter(function(it){return it.g===g&&!fsChecked(it);}).map(function(it){return {it:it,s:fsScore(it,toks,q)};}).filter(function(r){return r.s>0;}).sort(function(a,b){return b.s-a.s;}).slice(0,8);
+ FS_CUR[g]=res.map(function(r){return r.it;});FS_SEL[g]=res.length?0:-1;
+ ul.innerHTML=res.length?res.map(function(r,i){
+  return '<li role="option" data-i="'+i+'"'+(i===0?' class="on"':'')+'><div class="fl">'+esc(r.it.l)+'</div>'+(r.it.cat?'<div class="fp">'+esc(r.it.cat)+'</div>':'')+'</li>';
+ }).join(""):'<li class="none">Aucun choix trouvé dans cette étape. Essayez un autre mot, ou ouvrez les catégories plus bas.</li>';
+ ul.hidden=false;inp.setAttribute("aria-expanded","true");
+}
+function fsPick(it){
+ var e=document.querySelector('#s_'+it.g+' input.flag[value="'+it.id+'"]');
+ if(!e)return;
+ e.checked=true;
+ var d=e.closest&&e.closest("details.cat");if(d)d.open=true;
+ e.dispatchEvent(new Event("change",{bubbles:true}));
+ var inp=document.getElementById("fs_in_"+it.g);inp.value="";fsRender(it.g);inp.focus();fsChips();
+}
+function fsChips(){
+ var h={};
+ FS_ITEMS.forEach(function(it){
+  if(!fsChecked(it))return;
+  h[it.g]=(h[it.g]||"")+'<span class="chip" title="'+esc(it.l)+'">'+esc(it.l.split(/ \(|, /)[0])+'<button type="button" data-fsx="'+it.g+'|'+it.id+'" aria-label="Retirer">×</button></span>';
+ });
+ Object.keys(FS_PH).forEach(function(g){var c=document.getElementById("fs_chips_"+g);if(c)c.innerHTML=h[g]||"";});
+}
+(function(){
+ [].forEach.call(document.querySelectorAll("input.fsi"),function(inp){
+  var g=inp.getAttribute("data-g"),ul=document.getElementById("fs_list_"+g);
+  inp.addEventListener("input",function(){fsRender(g);});
+  inp.addEventListener("focus",function(){fsRender(g);});
+  inp.addEventListener("keydown",function(e){
+   if(ul.hidden)return;
+   var lis=ul.querySelectorAll("li[data-i]");
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();if(!lis.length)return;
+    FS_SEL[g]=(FS_SEL[g]+(e.key==="ArrowDown"?1:-1)+lis.length)%lis.length;
+    [].forEach.call(lis,function(l,i){l.classList.toggle("on",i===FS_SEL[g]);});
+    lis[FS_SEL[g]].scrollIntoView({block:"nearest"});
+   } else if(e.key==="Enter"){e.preventDefault();if(FS_CUR[g]&&FS_CUR[g][FS_SEL[g]])fsPick(FS_CUR[g][FS_SEL[g]]);}
+   else if(e.key==="Escape"){ul.hidden=true;inp.setAttribute("aria-expanded","false");}
+  });
+  ul.addEventListener("mousedown",function(e){
+   var li=e.target.closest("li[data-i]");if(!li)return;e.preventDefault();fsPick(FS_CUR[g][+li.getAttribute("data-i")]);
+  });
+ });
+ document.addEventListener("click",function(e){
+  if(e.target.closest(".fsw"))return;
+  [].forEach.call(document.querySelectorAll(".fsu"),function(u){u.hidden=true;});
+ });
+ document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button[data-fsx]");if(!b)return;
+  var p=b.getAttribute("data-fsx").split("|"),c=document.querySelector('#s_'+p[0]+' input.flag[value="'+p[1]+'"]');
+  if(c){c.checked=false;c.dispatchEvent(new Event("change",{bubbles:true}));}
+  fsChips();
+ });
+ document.addEventListener("change",function(e){if(e.target&&e.target.classList&&e.target.classList.contains("flag"))fsChips();});
+ document.getElementById("reset").addEventListener("click",function(){setTimeout(fsChips,50);});
+})();
+
 function doReset(){
  f.reset();SEL={};PREV={};EXTRA={};XQ=null;REACHED={patient:1};
  document.getElementById("today").value=iso(new Date());
