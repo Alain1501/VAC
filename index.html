@@ -432,15 +432,15 @@ var COMORBS=[
  {id:"diab",l:"Diabète de type 1 ou 2",s:"diabète",tags:["flu","covid","dengue","chik"]},
  {id:"diab_ne",l:"Diabète non équilibré par le seul régime",s:"diabète non équilibré par le seul régime",tags:["pnc"]},
  {id:"irc",l:"Insuffisance rénale chronique ou dialyse",s:"insuffisance rénale chronique",tags:["flu","covid","pnc","dengue","chik"]},
- {id:"neph",l:"Syndrome néphrotique",s:"syndrome néphrotique",tags:["flu","pnc"]},
+ {id:"neph",l:"Syndrome néphrotique",s:"syndrome néphrotique",tags:["flu","covid","pnc"]},
  {id:"hepat",l:"Hépatopathie chronique (cirrhose, hépatite B ou C chronique, alcool)",s:"hépatopathie chronique",tags:["flu","covid","pnc","chik"]},
  {id:"obes40",l:"Obésité avec IMC de 40 ou plus",s:"obésité IMC 40 ou plus",tags:["flu","covid","dengue"]},
  {id:"obes",l:"Obésité avec IMC inférieur à 40",s:"obésité",tags:["covid","dengue"]},
  {id:"sca",l:"Drépanocytose",s:"drépanocytose",tags:["flu","pnc","dengue"]},
- {id:"hemo",l:"Autre hémoglobinopathie, thrombocytopathie ou maladie hématologique",s:"maladie hématologique",tags:["dengue","chik"]},
+ {id:"hemo",l:"Autre hémoglobinopathie, thrombocytopathie ou maladie hématologique",s:"maladie hématologique",tags:["flu","dengue","chik"]},
  {id:"neuro",l:"Maladie neuromusculaire ou neurologique grave, paraplégie ou tétraplégie avec atteinte diaphragmatique",s:"maladie neurologique grave",tags:["flu"]},
  {id:"psy",l:"Trouble psychiatrique, démence ou trisomie 21",s:"trouble psychiatrique, démence ou trisomie 21",tags:["covid"]},
- {id:"cancer",l:"Cancer",s:"cancer",tags:["covid","chik"]},
+ {id:"cancer",l:"Cancer",s:"cancer",tags:["flu","covid","pnc","chik"]},
  {id:"autoimm",l:"Maladie auto-immune",s:"maladie auto-immune",tags:["chik"]},
  {id:"breche",l:"Brèche ostéoméningée ou implant cochléaire (ou candidat)",s:"brèche ostéoméningée ou implant cochléaire",tags:["pnc"]}
 ];
@@ -873,6 +873,7 @@ function evaluate(P){
   if(ageY>=2&&(immuno&&(has("greffe_csh")||has("complement"))||has("asplenie")||has("complement")||has("greffe_csh"))){
    R("Méningocoques ACWY et B, risque élevé","Asplénie, déficit en complément ou en properdine, traitement anti-complément ou greffe de CSH. Vaccin tétravalent conjugué ACWY (1 dose) et vaccin B (Bexsero 2 doses à 1 mois ou Trumenba), rappel de chaque vaccin tous les 5 ans si le risque persiste. Si vaccin polyosidique non conjugué antérieur, attendre 3 ans. Vaccination aussi recommandée pour l'entourage familial.",ref);
   }
+  if(ageY>=18&&has("vih")&&!(has("asplenie")||has("complement")||has("greffe_csh")))R("Méningocoques ACWY et B, VIH","Recommandation de la HAS (vaccination des personnes vivant avec le VIH, juillet 2025), absente du calendrier 2026. Vaccin tétravalent conjugué ACWY et vaccin B pour tous les adultes vivant avec le VIH, schémas selon l'AMM de chaque vaccin.","HAS, juillet 2025 (hors calendrier 2026)");
   if(has("contact_iim"))R("Méningocoque ACWY, contact d'un cas","Vaccin ACWY pour les sujets contacts d'un cas A, C, W ou Y, au plus tard 10 jours après le dernier contact (Nimenrix dès 6 semaines, Nimenrix ou MenQuadfi dès 12 mois, Menveo dès 2 ans). Pour le B, pas de vaccination des contacts d'un cas sporadique, la chimioprophylaxie reste la mesure principale.",ref);
   if(has("pro_mening"))R("Méningocoques ACWY et B, laboratoire","Vaccination recommandée pour les personnels de laboratoires de recherche travaillant spécifiquement sur le méningocoque.",ref);
  })();
@@ -980,7 +981,7 @@ function evaluate(P){
   var vc;
   if(ageM<60)vc="Enfant de 6 mois à 4 ans, 2 doses espacées de 8 semaines si non vacciné et sans infection documentée, sinon 1 dose de vaccin ARNm spécifique à l'âge.";
   else if(ageY<12)vc="Enfant de 5 à 11 ans, 1 dose de vaccin ARNm spécifique à l'âge.";
-  else vc="Une dose de vaccin ARNm"+(pregnant?" (ARNm uniquement pendant la grossesse)":" ou de Nuvaxovid")+", quel que soit le passé vaccinal.";
+  else vc="Une dose de vaccin ARNm (Comirnaty, Spikevax, ou mNEXSPIKE dès 30 ans selon l'avis HAS de décembre 2026)"+(pregnant?" (ARNm uniquement pendant la grossesse)":" ou de Nuvaxovid")+", quel que soit le passé vaccinal.";
   var spring=(ageY>=80||immuno||has("ehpad"))?" Une dose supplémentaire est possible au printemps (80 ans et plus, immunodéprimés, résidents d'EHPAD ou d'USLD, très haut risque).":"";
   if(r.length){
    if(elig&&elig>now)D(nm,"Indication "+J(r)+". Dernière dose ou infection le "+fmt(last)+", délai minimal de "+delay+" mois, vaccination possible à partir du "+fmt(elig)+". "+vc+spring,ref,{from:elig});
