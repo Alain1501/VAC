@@ -317,7 +317,7 @@ h3.cat{border-radius:14px;padding:9px 14px}
 .mapsel{font-weight:800;color:var(--ink)}
 @media(max-width:700px){.mapwrap{aspect-ratio:1000/620}.mapctl button{width:46px;height:46px}.maptools .mlab{flex-basis:100%}}
 }
-.k-ind{--c:#1d4f91}.k-rec{--c:#1f7a4d}.k-cas{--c:#b26a00}.k-ci{--c:#b3261e}
+.k-ind{--c:#1d4f91}.k-rec{--c:#1f7a4d}.k-cas{--c:#b26a00}.k-ci{--c:#b3261e}.k-non{--c:#5b6474}
 .lgd{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 4px;background:#fff}.lgd>b{display:block;font-size:.84rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .lgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 16px;font-size:.86rem}.lgl span{display:block;position:relative;padding-left:22px}.lgl i{position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:3px;background:var(--c)}.lgl u{text-decoration:none;font-weight:700;color:var(--c);display:block}
 #res .item,#t_res .item{border-left:5px solid var(--c);padding-left:14px;border-radius:6px}#res .item:hover,#t_res .item:hover{transform:none}
@@ -463,6 +463,7 @@ h3.cat{border-radius:14px;padding:9px 14px}
  <label class="chk"><input type="checkbox" id="t_imm"> Immunodépression (maladie ou traitement)</label>
  <label class="chk"><input type="checkbox" id="t_epi"> Épidémie de dengue ou de chikungunya en cours dans la zone de séjour</label>
 </div>
+<div class="tchk" id="t_q"></div>
 <span id="t_prov_wrap" style="display:none"><input type="checkbox" id="t_prov"></span>
 <section class="res" id="t_res" aria-live="polite"><p class="empty">Saisir la date de naissance et la date de départ pour afficher les vaccins du voyageur.</p></section>
 </div>
@@ -2753,7 +2754,7 @@ function readT(){
  if(!dob||!dep)return null;
  return {rg:rg,pays:$("t_pays").value,dob:dob,dep:dep,now:now,aM:ageMonths(dob,now),
   long:$("t_long").checked,rural:$("t_rural").checked,preg:$("t_preg").checked,imm:$("t_imm").checked,epi:$("t_epi").checked,
-  prov:$("t_prov").checked};
+  prov:$("t_prov").checked,q:QS};
 }
 function fillCountries(){
  var rg=rgOf($("t_rg").value),s=$("t_pays");
@@ -2765,109 +2766,174 @@ function fillCountries(){
 function opts(ids,aM){return ids.filter(function(i){var c=VDB[i];return !c||!/Non commercialisée/.test(c.c)||ids.length===1;});}
 function tprod(ids){return {o:ids};}
 /* Chaque item : k, g (ind|rec|cas|ci), v, t, r, prods:[{o:[cis], n:nb doses, step:[jours entre doses], need:jours avant le départ, note}] */
+/* Zones de fièvre jaune pour les pays où la vaccination n'est recommandée que dans certaines zones */
+var FJZ={
+"Zambie":"Séjour avec forte exposition aux piqûres de moustiques dans les provinces du Nord-Ouest ou de l'Ouest",
+"Érythrée":"Séjour avec forte exposition aux piqûres de moustiques dans les états d'Anseba, Debub, Gash Barka, Mae Kel ou Semenawi Keih Bahri",
+"Éthiopie":"Séjour ailleurs que dans les régions d'Afar et Somali, ou avec forte exposition aux moustiques dans ces deux régions",
+"Kenya":"Séjour ailleurs que dans la province du Nord-Est, les états de Kilifi, Kwale, Lamu, Malindi et Tanariver, et les villes de Nairobi et Mombasa, ou avec forte exposition aux moustiques dans ces zones",
+"Somalie":"Séjour avec forte exposition aux moustiques dans les régions de Bakool, Banaadir, Bay, Gado, Galgadud, Hiran, Lower Juba, Middle Juba, Lower Shabelle ou Middle Shabelle",
+"Soudan":"Séjour dans les régions situées au sud du Sahara",
+"Mauritanie":"Séjour dans les régions situées au sud du Sahara",
+"Argentine":"Séjour dans les provinces de Corrientes ou Misiones, ou avec forte exposition aux moustiques dans la province de Formosa et certaines zones de Chaco, Jujuy et Salta",
+"Bolivie":"Séjour à l'est des Andes, sous 2300 m (départements de Beni, Pando, Santa Cruz et certaines zones de Chuquisaca, Cochabamba, La Paz et Tarija)",
+"Brésil":"Séjour dans les États d'Acre, Amapá, Amazonas, Distrito Federal (Brasilia), Espírito Santo, Goiás, Maranhão, Mato Grosso, Mato Grosso do Sul, Minas Gerais, Pará, Paraná, Piauí, Rio de Janeiro, Rio Grande do Sul, Rondônia, Roraima, Santa Catarina, São Paulo, Tocantins, certaines zones de Bahia ou aux chutes d'Iguaçu",
+"Colombie":"Séjour ailleurs qu'à plus de 2300 m, qu'à San Andrés y Providencia et qu'à Bogota, ou avec forte exposition aux moustiques à Barranquilla, Cali, Cartagena et Medellin",
+"Équateur":"Séjour sous 2300 m dans les provinces de l'est des Andes (Morona-Santiago, Napo, Orellana, Pastaza, Sucumbíos, Zamora-Chinchipe) ou la province d'Esmeraldas, ou avec forte exposition aux moustiques dans les provinces de l'ouest",
+"Panama":"Séjour à l'est du canal (comarcas d'Embera et de Kuna Yala, province de Darién, certaines zones de Colón et Panama). Pas de séjour limité au canal, à l'ouest du canal, à Panama City ou aux îles Pearl et San Blas",
+"Paraguay":"Séjour ailleurs qu'à Asunción, ou avec forte exposition aux moustiques à Asunción",
+"Pérou":"Séjour sous 2300 m dans les régions d'Amazonas, Loreto, Madre de Dios, San Martín, Ucayali, Puno, Cuzco, Junín, Pasco, Huánuco, ou certaines zones du nord d'Apurímac, Huancavelica, Ayacucho, d'Ancash, La Libertad, Cajamarca et Piura, ou avec forte exposition aux moustiques à l'ouest des Andes (Lambayeque, Tumbes)",
+"Trinité-et-Tobago":"Séjour dans les zones forestières denses de l'île de Trinidad",
+"Venezuela":"Séjour ailleurs que dans les zones de plus de 2300 m (Merida, Trujillo, Tachira), les états de Falcon et Lara, l'île de Margarita, Caracas et Valencia, ou avec forte exposition aux moustiques dans Aragua, Carabobo, Miranda, Vargas, Yaracuy et le District fédéral"};
+/* Questions propres à la destination */
+function qList(p,rg){
+ var y=YF[p]||"N",q=[];
+ if(/P/.test(y)&&!/A|R/.test(y))q.push({id:"fjprov",l:"Le voyageur arrive d'un pays où existe la fièvre jaune, ou y a fait escale, avant d'entrer dans le pays"});
+ if(/r/.test(y)&&!/A|R/.test(y))q.push({id:"fjzone",l:FJZ[p]||"Séjour dans une zone à risque de fièvre jaune du pays"});
+ if(rg.rab||(rg.rabC&&rg.rabC.indexOf(p)>-1))q.push({id:"animal",l:"Contact prévu avec des animaux (chiens, chauves-souris) ou activités isolées (trek, vélo, spéléologie)"});
+ if(rg.typh)q.push({id:"hyg",l:"Conditions d'hygiène précaires (repas de rue, eau non sûre)"});
+ if(TBE[p]&&TBE[p][0])q.push({id:"forest",l:"Séjour en zone rurale ou boisée (forêt, randonnée, camping) du printemps à l'automne"});
+ if(rg.men)q.push({id:"dry",l:"Séjour en saison sèche (hiver et printemps) avec contact étroit et prolongé avec la population locale"});
+ return q;
+}
+var QS={},QP="";
+function qSync(){
+ var rg=rgOf($("t_rg").value),p=$("t_pays").value,box=$("t_q");
+ if(!box||QP===p)return;
+ QP=p;QS={};
+ var q=qList(p,rg);
+ box.innerHTML=q.length?'<p class="note" style="margin:8px 0 4px"><b>Questions pour cette destination</b></p>'+q.map(function(x){return '<label class="chk"><input type="checkbox" data-q="'+x.id+'"> '+esc(x.l)+'</label>';}).join(""):"";
+ Array.prototype.forEach.call(box.querySelectorAll("input"),function(el){el.addEventListener("change",function(){QS[el.getAttribute("data-q")]=el.checked;SELT={};PSELT={};renderT();});});
+}
 function evalT(T){
- var L=[],aM=T.aM,aY=Math.floor(aM/12),rg=T.rg,p=T.pays,dayTo=dayDiff(T.now,T.dep);
- function add(g,v,t,r,pr,x){var o={g:g,v:v,t:t,r:r,prods:pr||null};if(x)for(var k in x)o[k]=x[k];L.push(o);}
+ var L=[],aM=T.aM,aY=Math.floor(aM/12),rg=T.rg,p=T.pays,dayTo=dayDiff(T.now,T.dep),q=T.q||{};
+ function add(g,v,t,pr,x){if(g==="rec"||g==="cas")g="ind";var o={g:g,v:v,t:t,prods:pr||null};if(x)for(var k in x)o[k]=x[k];L.push(o);}
+ function non(v,t){add("non",v,t,null);}
  var zr=(T.rural||T.long);
- /* 1. Mise à jour du calendrier */
- add("ind","Mise à jour du calendrier vaccinal","Diphtérie, tétanos, poliomyélite, coqueluche acellulaire"+(aY<=25?", méningocoque ACWY (jusqu'à 25 ans)":"")+", rougeole-oreillons-rubéole"+(aY>=0&&T.dob.getFullYear()>=1980?" (né à partir de 1980)":"")+" et hépatite B. À vérifier et à prescrire dans l'onglet « Calendrier vaccinal ».","Annexe 1, fiche de la région, §1 Vaccinations. Rougeole §1.16.",null,{cal:true});
- if(aM>=6&&aM<12&&!rg.nord)add("rec","Rougeole, 1 dose précoce de ROR","Nourrisson de 6 à 11 mois voyageant en zone de forte endémicité : 1 dose de ROR avant le départ (prescription compassionnelle de 6 à 8 mois), puis 2 doses selon le calendrier (12 mois, puis 16 à 18 mois).","§1.16 Rougeole.",[{o:["64269668","61896473"],n:1,step:[],need:0,lab:"rougeole, nourrisson de 6 à 11 mois"}]);
- /* 2. Hépatite A */
- if(rg.hepA&&aM>=12){
-  var ha=aY<16?["63777215","60152436"]:(aY<18?["62756524","60386414"]:["62756524","60386414","62087670"]);
-  var t="Recommandée à partir de 1 an pour tout séjour dans la région, quelles que soient les conditions.";
-  if(T.dob.getFullYear()<1945)t+=" Né avant 1945 : sérologie hépatite A (IgG) préalable pertinente, ne pas vacciner si positive.";
-  t+=" Schéma à 1 dose utilisable hors AMM chez l'enfant et chez l'adulte de moins de 40 ans, rappel à 6 mois ou plus pour une protection prolongée.";
-  add("rec","Hépatite A",t,"§1.9 Hépatite A. "+(rg.ext?"Asie y compris la Turquie, Europe de l'Est.":"Fiche de la région, « Recommandée ».")+"",[{o:ha,n:1,step:[],need:15,after:{m:6,l:"Rappel (2e dose), à partir de 6 mois après la 1re dose, éventuellement plus tard"},lab:"hépatite A"}],{bio:T.dob.getFullYear()<1945});
+ /* Calendrier */
+ add("ind","Mise à jour du calendrier vaccinal","Diphtérie, tétanos, poliomyélite, coqueluche acellulaire"+(aY<=25?", méningocoque ACWY (jusqu'à 25 ans)":"")+", rougeole-oreillons-rubéole"+(T.dob.getFullYear()>=1980?" (né à partir de 1980)":"")+" et hépatite B. À vérifier et à prescrire dans l'onglet « Calendrier vaccinal ».",null,{cal:true});
+ if(aM>=6&&aM<12&&!rg.nord)add("ind","Rougeole, 1 dose précoce de ROR","Nourrisson de 6 à 11 mois voyageant en zone de forte endémicité : 1 dose de ROR avant le départ (prescription compassionnelle de 6 à 8 mois), puis 2 doses selon le calendrier (12 mois, puis 16 à 18 mois).",[{o:["64269668","61896473"],n:1,step:[],need:0,lab:"rougeole, nourrisson de 6 à 11 mois"}]);
+ /* Hépatite A */
+ if(rg.hepA){
+  if(aM<12)non("Hépatite A","Non indiquée avant l'âge de 1 an, pas de vaccin utilisable.");
+  else{
+   var ha=aY<16?["63777215","60152436"]:(aY<18?["62756524","60386414"]:["62756524","60386414","62087670"]);
+   var t="Indiquée, tout séjour dans cette région expose à l'hépatite A quelles que soient les conditions.";
+   if(T.dob.getFullYear()<1945)t+=" Né avant 1945 : sérologie hépatite A (IgG) préalable pertinente, ne pas vacciner si positive.";
+   t+=" Schéma à 1 dose utilisable hors AMM chez l'enfant et chez l'adulte de moins de 40 ans, rappel à 6 mois ou plus pour une protection prolongée.";
+   add("ind","Hépatite A",t,[{o:ha,n:1,step:[],need:15,after:{m:6,l:"Rappel (2e dose), à partir de 6 mois après la 1re dose, éventuellement plus tard"},lab:"hépatite A"}],{bio:T.dob.getFullYear()<1945});
+  }
  }
- /* 3. Fièvre jaune */
+ /* Fièvre jaune */
  var y=YF[p]||"N";
  if(y!=="N"){
-  var A=/A/.test(y),P=/P/.test(y),R=/R/.test(y),r=/r/.test(y),g,tx="";
-  if(A){g="ind";tx="Certificat de vaccination obligatoire à l'entrée pour tous les voyageurs"+(R?", et vaccination recommandée en raison du risque de transmission":"")+".";}
-  else if(R){g="rec";tx="Vaccination recommandée, risque de transmission de la fièvre jaune dans le pays.";}
-  else if(r){g=zr?"rec":"cas";tx="Recommandée pour certaines zones du pays seulement"+(zr?", retenue ici car séjour rural ou de plus d'un mois":", à décider selon la zone exacte de séjour")+".";}
-  else{g="cas";tx="Pas de risque de transmission dans le pays. Certificat obligatoire seulement si le voyageur vient d'un pays à risque ou y a transité (selon les pays, transit de plus de 12 heures ou quelle que soit la durée).";}
-  if(P&&(A||R||r))tx+=" Certificat aussi exigé pour les voyageurs en provenance d'un pays à risque.";
-  tx+=" 1 dose au moins 10 jours avant le départ, certificat international valable à vie.";
-  var ci=false,note="";
-  if(T.imm){g="ci";note=" Contre-indiquée en cas d'immunodépression (vaccin vivant) : certificat de contre-indication à établir si la vaccination est exigée à l'entrée.";}
-  else if(aM<6){g="ci";note=" Contre-indiquée avant 6 mois, déconseillée avant 9 mois.";}
-  else if(aM<9){g="cas";note=" Avant 9 mois, vaccination possible exceptionnellement dès 6 mois, avis spécialisé obligatoire.";}
-  else if(T.preg){if(g!=="ci")g=(g==="ind"?"ind":"cas");note=" Grossesse ou allaitement : à éviter sauf si le voyage est inévitable en zone à risque, avis spécialisé.";}
-  else if(aY>=60)note=" À partir de 60 ans, évaluer le rapport bénéfice risque (risque d'effets indésirables graves plus élevé).";
-  add(g,"Fièvre jaune ("+p+")",tx+note,"Annexe 2, tableau 15. §1.8 Fièvre jaune.",g==="ci"?null:[{o:["62102962","68844917"],n:1,step:[],need:10,lab:"fièvre jaune, "+p}]);
+  var A=/A/.test(y),P=/P/.test(y),R=/R/.test(y),r=/r/.test(y),need=false,oblig=false,why="",no="";
+  if(A){need=true;oblig=true;why="Le certificat de vaccination est exigé à l'entrée du pays pour tous les voyageurs"+(R?" et le risque de transmission existe dans le pays":"")+".";}
+  else if(R){need=true;why="Le risque de transmission de la fièvre jaune existe dans le pays.";}
+  if(!need&&r){
+   if(q.fjzone){need=true;why="Le séjour concerne une zone où la fièvre jaune circule.";}
+   else no="Le séjour ne concerne pas les zones du pays où la fièvre jaune circule.";
+  }
+  if(!need&&P){
+   if(q.fjprov){need=true;oblig=true;why="Le certificat est exigé à l'entrée pour un voyageur venant d'un pays où existe la fièvre jaune ou y ayant fait escale.";}
+   else no=(no?no+" ":"")+"Le certificat n'est exigé que pour un voyageur venant d'un pays où existe la fièvre jaune ou y ayant fait escale, ce qui n'est pas le cas ici.";
+  }
+  if(!need){
+   if(!P&&!r)no="Pas d'exigence particulière pour cette destination.";
+   non("Fièvre jaune ("+p+")","Non indiquée. "+(r?"":(R?"":"Pas de fièvre jaune dans le pays. "))+no);
+  }else{
+   var g="ind",note="";
+   if(T.imm){g="ci";note=" Contre-indiquée en cas d'immunodépression (vaccin vivant). Si le certificat est exigé à l'entrée, établir un certificat de contre-indication.";}
+   else if(aM<6){g="ci";note=" Contre-indiquée avant 6 mois, déconseillée avant 9 mois.";}
+   else if(aM<9)note=" Avant 9 mois, vaccination possible dès 6 mois seulement si le voyage est inévitable, avis spécialisé obligatoire.";
+   else if(T.preg)note=" Grossesse ou allaitement : vaccination réservée au voyage inévitable dans une zone à risque, avis spécialisé.";
+   else if(aY>=60)note=" À partir de 60 ans, évaluer le rapport bénéfice risque (risque d'effets indésirables graves plus élevé).";
+   add(g,"Fièvre jaune ("+p+")",(g==="ci"?"Indiquée mais non réalisable. ":"Indiquée. ")+why+" 1 dose au moins 10 jours avant le départ, certificat international valable à vie."+note,g==="ci"?null:[{o:["62102962","68844917"],n:1,step:[],need:10,lab:"fièvre jaune, "+p}]);
+  }
  }
- /* 4. Typhoïde */
+ /* Typhoïde */
  if(rg.typh){
-  var gt=(T.long||T.rural)?"rec":"cas";
-  var tt=gt==="rec"?"Recommandée en cas de séjour de plus d'un mois ou de mauvaises conditions d'hygiène.":"Au cas par cas, si les conditions d'hygiène sont précaires. Les mesures d'hygiène (eau, aliments, mains) restent essentielles.";
-  var po=[];if(aM>=24)po.push("68790394");if(aY>=5&&!T.imm)po.push("x:VIVOTIF");
-  if(po.length)add(gt,"Fièvre typhoïde",tt+" Typhim Vi dès 2 ans (1 injection 15 jours avant le départ, revaccination tous les 2 à 3 ans si exposition maintenue). Vivotif dès 5 ans, contre-indiqué en cas d'immunodépression.","§1.12 Fièvre typhoïde. Fiche de la région.",[{o:po,n:1,step:[],need:15,lab:"fièvre typhoïde",viv:true}]);
-  else add("ci","Fièvre typhoïde","Pas de vaccin disponible avant 2 ans.","§1.12 Fièvre typhoïde.",null);
+  var ty=(T.long||T.rural||q.hyg);
+  if(ty){
+   var po=[];if(aM>=24)po.push("68790394");if(aY>=5&&!T.imm)po.push("x:VIVOTIF");
+   if(po.length)add("ind","Fièvre typhoïde","Indiquée, "+(T.long?"séjour de plus d'un mois":(T.rural?"séjour en zone rurale ou éloignée":"conditions d'hygiène précaires"))+". Typhim Vi dès 2 ans (1 injection 15 jours avant le départ, revaccination tous les 2 à 3 ans si exposition maintenue). Vivotif dès 5 ans, contre-indiqué en cas d'immunodépression. Les mesures d'hygiène (eau, aliments, mains) restent essentielles.",[{o:po,n:1,step:[],need:15,lab:"fièvre typhoïde",viv:true}]);
+   else add("ci","Fièvre typhoïde","Indiquée mais non réalisable, pas de vaccin disponible avant 2 ans. Mesures d'hygiène strictes.",null);
+  }else non("Fièvre typhoïde","Non indiquée. Séjour de moins d'un mois, hors zone rurale, avec des conditions d'hygiène correctes. Les mesures d'hygiène (eau, aliments, mains) restent essentielles.");
  }
- /* 5. Rage */
+ /* Rage */
  var rab=rg.rab||(rg.rabC&&rg.rabC.indexOf(p)>-1);
  if(rab){
-  var gr="cas",tr="Au cas par cas.",walk=aM>=12&&aY<15;
-  if(walk||T.rural||T.long){gr="rec";tr="Recommandée, "+(walk?"enfant en âge de marcher (risque de morsure ou de contact passé inaperçu)":(T.rural?"séjour en milieu rural ou éloigné des villes principales, prise en charge rapide difficile":"séjour prolongé avec risque de contact avec des animaux"))+".";}
-  var rst=T.imm?[7,14]:[7];
-  add(gr,"Rage, préexposition",tr+(T.imm?" Immunodéprimé : 3 doses à J0, J7 et J21 ou J28, avis spécialisé conseillé.":" 2 doses à J0 et J7, pas de rappel prévu pour le voyageur.")+" Toute exposition suspecte impose lavage de la plaie 15 minutes et consultation immédiate pour traitement post-exposition.","§1.15 Rage."+(rg.ext?" Zones à haut risque : Asie, Afrique, Amérique du Sud.":" Fiche de la région.")+"",[{o:["66800338","67718545"],n:T.imm?3:2,step:rst,need:T.imm?21:7,lab:"rage, préexposition"}]);
+  var walk=aM>=12&&aY<15,rs=walk||T.rural||T.long||q.animal;
+  if(rs){
+   var rst=T.imm?[7,14]:[7];
+   add("ind","Rage, préexposition","Indiquée, "+(walk?"enfant en âge de marcher (risque de morsure ou de contact passé inaperçu)":(T.rural?"séjour en milieu rural ou éloigné des villes, prise en charge rapide difficile":(T.long?"séjour de plus d'un mois":"contact avec des animaux ou activités isolées")))+"."+(T.imm?" Immunodéprimé : 3 doses à J0, J7 et J21 ou J28, avis spécialisé conseillé.":" 2 doses à J0 et J7, pas de rappel prévu pour le voyageur.")+" Toute exposition suspecte impose lavage de la plaie 15 minutes et consultation immédiate pour traitement post-exposition.",[{o:["66800338","67718545"],n:T.imm?3:2,step:rst,need:T.imm?21:7,lab:"rage, préexposition"}]);
+  }else non("Rage, préexposition","Non indiquée. Séjour de moins d'un mois, en ville, sans contact prévu avec des animaux ni activité isolée, et voyageur adulte. En cas de morsure ou de griffure, laver la plaie 15 minutes et consulter immédiatement pour un traitement après exposition.");
  }
- /* 6. Encéphalite japonaise */
+ /* Encéphalite japonaise */
  var je=rg.je||(rg.jeC&&rg.jeC.indexOf(p)>-1);
- if(je&&aM>=2){
-  var acc=(aY>=18&&aY<=65&&dayTo<35);
-  var gj=zr?"rec":"cas",jz=JEZ[p];if(jz&&jz[1])gj="cas";
-  add(gj,"Encéphalite japonaise (Ixiaro)",(zr?"Recommandée selon les circonstances, séjour rural ou de plus d'un mois.":"Au cas par cas, selon la destination et les circonstances (zone rurale, rizières, élevage porcin, saison des pluies).")+" "+(jz?jz[0]:"Vérifier la zone de séjour dans le tableau 2.")+" "+(acc?"Départ proche : schéma accéléré J0 et J7 (18 à 65 ans).":"2 doses à J0 et J28"+(aM<36?" (demi-dose de 0,25 mL avant 3 ans)":"")+", rappel après 12 mois ou plus si exposition continue.")+(T.preg?" Grossesse : données de pharmacovigilance rassurantes.":""),"§1.5 Encéphalite japonaise et tableau 2."+(rg.ext?"":" Fiche de la région.")+"",[{o:["62816512"],n:2,step:[acc?7:28],need:acc?7:28,lab:"encéphalite japonaise"}]);
+ if(je){
+  var jz=JEZ[p];
+  if(aM<2)non("Encéphalite japonaise","Non indiquée avant 2 mois, pas de vaccin utilisable.");
+  else if(jz&&jz[1])non("Encéphalite japonaise","Non indiquée. "+jz[0]);
+  else if(zr){
+   var acc=(aY>=18&&aY<=65&&dayTo<35);
+   add("ind","Encéphalite japonaise (Ixiaro)","Indiquée, "+(T.rural?"séjour en zone rurale":"séjour de plus d'un mois")+". "+(jz?jz[0]+" ":"")+(acc?"Départ proche : schéma accéléré J0 et J7 (18 à 65 ans).":"2 doses à J0 et J28"+(aM<36?" (demi-dose de 0,25 mL avant 3 ans)":"")+", rappel après 12 mois ou plus si exposition continue.")+(T.preg?" Grossesse : données de pharmacovigilance rassurantes.":""),[{o:["62816512"],n:2,step:[acc?7:28],need:acc?7:28,lab:"encéphalite japonaise"}]);
+  }else non("Encéphalite japonaise","Non indiquée. Séjour de moins d'un mois et sans nuit en zone rurale. "+(jz?jz[0]:"Le risque concerne surtout les zones rurales (rizières, élevage de porcs), en saison des pluies."));
  }
- /* 6b. Encéphalite à tiques */
+ /* Encéphalite à tiques */
  var tk=TBE[p];
- if(tk&&aM>=12){
-  var gtk=(tk[0]&&T.rural)?"rec":"cas",idk=aY<16?["61440306","69431992"]:["69663909","69431992"];
-  add(gtk,"Encéphalite à tiques ("+p+")",(tk[0]?"Vaccination recommandée par le HCSP pour un séjour en zone rurale ou boisée jusqu'à 1500 m d'altitude, du printemps à l'automne, surtout en cas d'activités de plein air. "+(T.rural?"Retenue ici car séjour rural.":"Au cas par cas ici, séjour non précisé comme rural ou boisé."):"Pays endémique sur une partie du territoire, mais le HCSP ne recommande pas la vaccination des voyageurs pour ce pays (non indiqué en gras au tableau 3). Au cas par cas selon les activités en zone boisée.")+" Zones à risque : "+tk[1]+". Schéma rapide : 2 doses à J0 et J14, 3e dose entre M5 et M12.","§1.6 Encéphalite à tiques et tableau 3.",[{o:idk,n:2,step:[14],need:28,after:{m:5,l:"3e dose, entre M5 et M12 après la 1re dose"},lab:"encéphalite à tiques"}]);
+ if(tk){
+  if(aM<12)non("Encéphalite à tiques ("+p+")","Non indiquée avant 1 an, pas de vaccin utilisable.");
+  else if(!tk[0])non("Encéphalite à tiques ("+p+")","Non indiquée. Des cas existent dans "+tk[1]+" mais la vaccination des voyageurs n'est pas recommandée pour ce pays.");
+  else if(q.forest){
+   var idk=aY<16?["61440306","69431992"]:["69663909","69431992"];
+   add("ind","Encéphalite à tiques ("+p+")","Indiquée, séjour en zone rurale ou boisée jusqu'à 1500 m d'altitude, du printemps à l'automne. Zones à risque : "+tk[1]+". Schéma rapide : 2 doses à J0 et J14, 3e dose entre M5 et M12.",[{o:idk,n:2,step:[14],need:28,after:{m:5,l:"3e dose, entre M5 et M12 après la 1re dose"},lab:"encéphalite à tiques"}]);
+  }else non("Encéphalite à tiques ("+p+")","Non indiquée. Pas de séjour prévu en zone rurale ou boisée. Le risque concerne "+tk[1]+", du printemps à l'automne, en forêt et en campagne.");
  }
- /* 6c. Arabie saoudite, méningocoque ACWY */
+ /* Arabie saoudite */
  if(p==="Arabie saoudite"&&aM>=12){
   var mia=aM>=24?["69241562","63064137","68046787"]:["69241562","63064137"];
-  add("ind","Méningocoque ACWY, exigé pour le visa (Arabie saoudite)","Le HCSP indique une vaccination ACWY obligatoire pour l'obtention du visa, pour tout séjour en Arabie saoudite à partir de 1 an, notamment pour le pèlerinage (Hadj ou Omra). Vaccin conjugué datant de plus de 10 jours et de moins de 5 ans, le certificat doit préciser « conjugué », sinon validité de 3 ans.","§1.11 Infections invasives à méningocoque, pèlerinages à La Mecque.",[{o:mia,n:1,step:[],need:10,lab:"méningocoque ACWY, Arabie saoudite"}]);
+  add("ind","Méningocoque ACWY, exigé pour le visa (Arabie saoudite)","Indiquée, vaccination ACWY obligatoire pour le visa à partir de 1 an, notamment pour le pèlerinage (Hadj ou Omra). Vaccin conjugué datant de plus de 10 jours et de moins de 5 ans, le certificat doit préciser « conjugué », sinon validité de 3 ans.",[{o:mia,n:1,step:[],need:10,lab:"méningocoque ACWY, Arabie saoudite"}]);
  }
- /* 7. Dengue et chikungunya */
+ /* Dengue et chikungunya */
  if(rg.dc){
-  var dg=/dengue/.test(rg.dc),ch=/chik/.test(rg.dc);
-  if(dg&&aY>=6){
-   var gd=T.epi?"rec":(T.long?"cas":null);
-   if(gd){
-    var cid=T.imm||T.preg;
-    add(cid?"ci":gd,"Dengue (Qdenga)",cid?"Contre-indiqué en cas d'immunodépression, de grossesse ou d'allaitement (vaccin vivant atténué).":(gd==="rec"?"Recommandé, épidémie en cours dans la zone de séjour.":"Au cas par cas, séjour de plus d'un mois dans une zone où l'incidence dépasse 100 pour 100 000.")+" À partir de 6 ans, 2 doses par voie sous-cutanée à 3 mois d'intervalle. Si le départ est proche, 1 dose au moins 2 semaines avant le départ.","§1.4 Dengue. Fiche de la région.",cid?null:[{o:["69091949"],n:2,step:[90],need:14,lab:"dengue",min1:true}]);
-   }
+  var dg=/dengue/.test(rg.dc),ch=/chik/.test(rg.dc),why2=T.epi?"épidémie en cours dans la zone de séjour":"séjour de plus d'un mois en zone où la maladie est présente";
+  if(dg){
+   if(aY<6)non("Dengue (Qdenga)","Non indiquée, le vaccin est réservé aux voyageurs de 6 ans et plus.");
+   else if(T.epi||T.long){
+    if(T.imm||T.preg)add("ci","Dengue (Qdenga)","Indiquée mais non réalisable, vaccin vivant atténué contre-indiqué en cas d'immunodépression, de grossesse ou d'allaitement. Protection contre les piqûres de moustiques.",null);
+    else add("ind","Dengue (Qdenga)","Indiquée, "+why2+". À partir de 6 ans, 2 doses par voie sous-cutanée à 3 mois d'intervalle. Si le départ est proche, 1 dose au moins 2 semaines avant le départ.",[{o:["69091949"],n:2,step:[90],need:14,lab:"dengue",min1:true}]);
+   }else non("Dengue (Qdenga)","Non indiquée. Séjour de moins d'un mois et pas d'épidémie en cours. Elle devient indiquée à partir d'un mois de séjour ou en cas d'épidémie. Protection contre les piqûres de moustiques.");
   }
-  if(ch&&aY>=12){
-   var gc=T.epi?"rec":(T.long?"cas":null);
-   if(gc){
+  if(ch){
+   if(aY<12)non("Chikungunya","Non indiquée, les vaccins sont réservés aux voyageurs de 12 ans et plus.");
+   else if(T.epi||T.long){
     var old=(aY>=65||T.imm),ids=old?["67392551"]:["67395234","67392551"];
-    if(T.preg)add("cas","Chikungunya","Grossesse : Ixchiq non recommandé, avis spécialisé avant toute vaccination.","§1.1 Chikungunya.",null);
-    else add(gc,"Chikungunya",(gc==="rec"?"Recommandé, épidémie en cours dans la zone de séjour.":"Au cas par cas, séjour de plus d'un mois en zone endémique.")+(old?" Ixchiq non recommandé après 65 ans et contre-indiqué en cas d'immunodépression : Vimkunya.":" Ixchiq ou Vimkunya selon l'âge et les comorbidités.")+" 1 dose plus de 14 jours avant l'exposition.","§1.1 Chikungunya. Fiche de la région.",[{o:ids,n:1,step:[],need:14,lab:"chikungunya"}]);
-   }
+    if(T.preg)add("ci","Chikungunya","Indiquée mais non réalisable pendant la grossesse (données insuffisantes), avis spécialisé et protection contre les piqûres de moustiques.",null);
+    else add("ind","Chikungunya","Indiquée, "+why2+"."+(old?" Ixchiq non recommandé après 65 ans et contre-indiqué en cas d'immunodépression : Vimkunya.":" Ixchiq ou Vimkunya selon l'âge et les comorbidités.")+" 1 dose plus de 14 jours avant l'exposition.",[{o:ids,n:1,step:[],need:14,lab:"chikungunya"}]);
+   }else non("Chikungunya","Non indiquée. Séjour de moins d'un mois et pas d'épidémie en cours. Elle devient indiquée à partir d'un mois de séjour ou en cas d'épidémie. Protection contre les piqûres de moustiques.");
   }
  }
- /* 8. Méningocoque ACWY, ceinture africaine */
- if(rg.men&&aM>=6){
-  var gm=T.long?"rec":"cas";
-  var mid=aM>=24?["69241562","63064137","68046787"]:(aM>=12?["69241562","63064137"]:["69241562"]);
-  add(gm,"Méningocoque ACWY, ceinture de la méningite",(gm==="rec"?"Recommandée, séjour prolongé en contact étroit avec la population en saison sèche (habituellement hiver et printemps).":"Au cas par cas : recommandée en saison sèche (hiver et printemps) dans les zones de savane et du Sahel, du Sénégal à l'Éthiopie, si contact étroit et prolongé avec la population locale.")+" Vaccin conjugué tétravalent, 1 dose.","§1.11 Méningocoque. Pèlerinages à La Mecque : vaccination ACWY obligatoire, non couverte par cet outil.",[{o:mid,n:1,step:[],need:10,lab:"méningocoque ACWY"}]);
+ /* Méningocoque ceinture africaine */
+ if(rg.men){
+  if(aM<6)non("Méningocoque ACWY, ceinture de la méningite","Non indiquée avant 6 mois, pas de vaccin utilisable.");
+  else if(q.dry){
+   var mid=aM>=24?["69241562","63064137","68046787"]:(aM>=12?["69241562","63064137"]:["69241562"]);
+   add("ind","Méningocoque ACWY, ceinture de la méningite","Indiquée, séjour en saison sèche avec contact étroit et prolongé avec la population locale, dans les zones de savane et du Sahel. Vaccin conjugué tétravalent, 1 dose.",[{o:mid,n:1,step:[],need:10,lab:"méningocoque ACWY"}]);
+  }else non("Méningocoque ACWY, ceinture de la méningite","Non indiquée. Le risque concerne la saison sèche (hiver et printemps) avec un contact étroit et prolongé avec la population locale, dans les zones de savane et du Sahel.");
  }
- /* 9. Poliomyélite */
- if(POLIO.indexOf(p)>-1&&T.long){
-  add("rec","Poliomyélite, dose de rappel","Pays où circule un poliovirus. Séjour de 4 semaines ou plus : 1 dose de vaccin inactivé dans un délai de 4 semaines à 12 mois avant le départ, avec certificat international de vaccination. Liste des pays révisée tous les 3 mois par l'OMS, à vérifier.","§1.14 Poliomyélite.",[{o:["67619892","62404793"],n:1,step:[],need:28,lab:"poliomyélite, rappel avant séjour",polio:true}]);
+ /* Poliomyélite */
+ if(POLIO.indexOf(p)>-1){
+  if(T.long)add("ind","Poliomyélite, dose de rappel","Indiquée, pays où circule un poliovirus et séjour de 4 semaines ou plus. 1 dose de vaccin inactivé dans un délai de 4 semaines à 12 mois avant le départ, avec certificat international de vaccination.",[{o:["67619892","62404793"],n:1,step:[],need:28,lab:"poliomyélite, rappel avant séjour",polio:true}]);
+  else non("Poliomyélite, dose de rappel","Non indiquée. Un poliovirus circule dans ce pays mais le rappel concerne les séjours de 4 semaines ou plus. Calendrier vaccinal à jour nécessaire.");
  }
- /* 10. BCG */
+ /* BCG */
  var tb=(rg.bcg&&!TBX[p])||(rg.bcgC&&rg.bcgC.indexOf(p)>-1)||(rg.id==="amsud"||rg.id==="mexca"||rg.id==="carai")&&TB_AM.indexOf(p)>-1;
- if(tb&&aY<15&&T.long&&!T.imm){
-  add("cas","BCG","Enfant de moins de 15 ans, séjour de plus d'un mois dans un pays à forte incidence de tuberculose (priorité aux moins de 5 ans). IDR préalable à partir de 6 ans ou si séjour antérieur de plus d'un mois en zone à forte incidence. À administrer 6 à 8 semaines avant le départ, aucune autre vaccination dans le même bras pendant 3 mois.","§1.17 Tuberculose.",[{o:["61077869"],n:1,step:[],need:42,lab:"tuberculose, BCG"}]);
+ if(tb){
+  if(aY<15&&T.long&&!T.imm)add("ind","BCG","Indiquée, enfant de moins de 15 ans en séjour de plus d'un mois dans un pays à forte incidence de tuberculose (priorité aux moins de 5 ans). IDR préalable à partir de 6 ans ou si séjour antérieur de plus d'un mois en zone à forte incidence. À administrer 6 à 8 semaines avant le départ, aucune autre vaccination dans le même bras pendant 3 mois.",[{o:["61077869"],n:1,step:[],need:42,lab:"tuberculose, BCG"}]);
+  else non("BCG","Non indiquée. Elle concerne l'enfant de moins de 15 ans en séjour de plus d'un mois, sans immunodépression, dans un pays à forte incidence de tuberculose.");
  }
- /* Mentions sans item */
- if(rg.ext)add("cas","Zone sans fiche régionale du HCSP","Le HCSP ne propose pas de fiche synthétique pour cette zone (annexe 1 limitée aux régions hors Europe, sans l'Asie de l'Est, le Moyen-Orient, l'Asie centrale ni le Caucase). Les vaccins ci-dessus viennent des chapitres et tableaux par pays du HCSP 2026 (hépatite A, rage, encéphalites, fièvre jaune, BCG, polio). Typhoïde, dengue, chikungunya et paludisme : voir les chapitres et annexes 4 et 5 du HCSP, non intégrés pour cette zone.","Annexe 1 du HCSP 2026.",null);
+ if(rg.ext)add("non","Autres vaccins non calculés pour cette zone","Typhoïde, dengue, chikungunya et paludisme ne sont pas intégrés pour cette zone. À vérifier auprès d'un centre de vaccinations internationales si le séjour est à risque.",null);
  return L;
 }
 
@@ -2996,9 +3062,9 @@ function prodTableT(T,L){
 }
 function patL(T){var nm=$("t_name").value.trim();return ["Patient"+(nm?" "+nm:" ..............................................."),"Né(e) le "+dstr(T.dob)+" ("+ageTxt(T.aM)+")"];}
 function dateL(T){return (PR.city?"Fait à "+PR.city+", le ":"Le ")+dstr(T.now);}
-var GL=[["ind","Indispensable"],["rec","Recommandé"],["cas","Au cas par cas"],["ci","Contre-indiqué ou non réalisable"]];
+var GL=[["ind","Indiqués"],["ci","Indiqués mais non réalisables"],["non","Non indiqués"]];
 function renderT(){
- mapSync();var box=$("t_res"),T=readT();
+ mapSync();qSync();var box=$("t_res"),T=readT();
  if(!T){box.innerHTML='<p class="empty">Saisir la date de naissance et la date de départ pour afficher les vaccins du voyageur.</p>';LAST=null;return;}
  if(T.aM<0){box.innerHTML='<p class="empty">La date de naissance est postérieure à la consultation.</p>';LAST=null;return;}
  if(dayDiff(T.now,T.dep)<0){box.innerHTML='<p class="empty">La date de départ est antérieure à la consultation.</p>';LAST=null;return;}
@@ -3007,19 +3073,19 @@ function renderT(){
  var h='<h2>Vaccins du voyageur</h2><div class="pills"><span class="pill">'+esc(ageTxt(T.aM))+'</span><span class="pill">'+esc(T.rg.l)+'</span><span class="pill">'+esc(T.pays)+'</span><span class="pill">Départ le '+dstr(T.dep)+' (dans '+gap+' jour'+(gap>1?"s":"")+')</span>'+(T.long?'<span class="pill">Séjour de plus d\'un mois</span>':'')+(T.rural?'<span class="pill">Nuit en zone rurale</span>':'')+(T.preg?'<span class="pill">Grossesse ou allaitement</span>':'')+(T.imm?'<span class="pill">Immunodépression</span>':'')+(T.epi?'<span class="pill">Épidémie en cours</span>':'')+'</div>';
  if(gap<15)h+='<div class="alert">Départ dans moins de 15 jours. Le schéma vaccinal est idéalement terminé 10 à 15 jours avant le départ, les dates ci-dessous sont calculées au plus tôt à partir de la consultation.</div>';
  if(T.rg.nord)h+='<div class="alert">Amérique du Nord : pas de vaccination spécifique au voyage en dehors de la mise à jour du calendrier. Immunité contre la rougeole essentielle (épidémie en cours aux États-Unis) : 1 dose de ROR pour les personnes nées après 1980 sans 2 doses certaines ni antécédent de rougeole.</div>';
- h+='<div class="lgd"><b>Guide des couleurs</b><div class="lgl"><span class="k-ind"><i></i><u>Indispensable</u> obligatoire à l\'entrée du pays ou mise à jour du calendrier</span><span class="k-rec"><i></i><u>Recommandé</u> conseillé pour ce séjour</span><span class="k-cas"><i></i><u>Au cas par cas</u> selon les conditions du séjour, à discuter avec le voyageur</span><span class="k-ci"><i></i><u>Contre-indiqué ou non réalisable</u> à ne pas administrer ou impossible avant le départ</span></div></div>';
+ h+='<div class="lgd"><b>Guide des couleurs</b><div class="lgl"><span class="k-ind"><i></i><u>Indiqué</u> à prescrire pour ce voyageur et ce séjour</span><span class="k-ci"><i></i><u>Indiqué mais non réalisable</u> contre-indication ou impossible avant le départ</span><span class="k-non"><i></i><u>Non indiqué</u> pas utile pour ce séjour, avec la raison</span></div></div>';
  GL.forEach(function(g){
   var list=L.filter(function(x){return x.g===g[0];});
-  if(g[0]==="ci"&&!list.length)return;
+  if(g[0]!=="ind"&&!list.length)return;
   h+='<h3 class="cat k-'+g[0]+'"><b>'+g[1]+'</b><span>'+list.length+'</span></h3>';
   if(!list.length){h+='<p class="empty">Aucun.</p>';return;}
   list.forEach(function(it){
    var cls=g[0];
    var box=(it.prods)?'<input type="checkbox" class="tpick" data-k="'+esc(it.v)+'"'+(isSelT(it)?" checked":"")+' title="Inclure dans l\'ordonnance">':"";
-   h+='<div class="item k-'+cls+'"><div class="v">'+box+'<span>'+esc(it.v)+'</span></div><div class="t">'+esc(it.t)+(it.bio?'<div class="rx">Sérologie hépatite A (IgG) à discuter avant de vacciner.</div>':'')+'<div class="r">'+esc(it.r)+'</div></div></div>';
+   h+='<div class="item k-'+cls+'"><div class="v">'+box+'<span>'+esc(it.v)+'</span></div><div class="t">'+esc(it.t)+(it.bio?'<div class="rx">Sérologie hépatite A (IgG) à discuter avant de vacciner.</div>':'')+'</div></div>';
   });
  });
- h+='<details class="k-ok" style="margin-top:14px"><summary>Non retenus dans cette version simplifiée</summary><ul class="n"><li>Choléra : généralement non recommandé pour les voyageurs, avis spécialisé en cas de zone épidémique ou de mission auprès de malades.</li><li>Encéphalite à tiques, leptospirose, mpox, pèlerinages : voir le document HCSP.</li><li>Paludisme : chimioprophylaxie et protection antivectorielle, hors vaccination.</li></ul></details>';
+ h+='<details class="k-ok" style="margin-top:14px"><summary>Non retenus dans cette version simplifiée</summary><ul class="n"><li>Choléra : généralement non recommandé pour les voyageurs, avis spécialisé en cas de zone épidémique ou de mission auprès de malades.</li><li>Leptospirose, mpox et pèlerinages : avis d\'un centre de vaccinations internationales.</li><li>Paludisme : chimioprophylaxie et protection antivectorielle, hors vaccination.</li></ul></details>';
  /* ordonnance */
  var hasP=L.some(function(x){return x.prods;});
  var Lh=prHeaderLines(),hasLogo=PR.logo&&/^data:image\//.test(PR.logo);
@@ -3345,7 +3411,7 @@ $("t_pays").addEventListener("change",function(){gFocusCountry($("t_pays").value
 ["t_pays","t_dob","t_dep","t_now","t_long","t_rural","t_preg","t_imm","t_epi"].forEach(function(id){$(id).addEventListener("change",function(){SELT={};PSELT={};renderT();});$(id).addEventListener("input",function(){if($(id).type==="date")renderT();});});
 $("t_name").addEventListener("input",function(){if(LAST)renderT();});
 $("t_now").value=iso(new Date());
-$("t_reset").onclick=function(){["t_dob","t_dep","t_name"].forEach(function(i){$(i).value="";});["t_long","t_rural","t_preg","t_imm","t_epi"].forEach(function(i){$(i).checked=false;});SELT={};PSELT={};renderT();};
+$("t_reset").onclick=function(){["t_dob","t_dep","t_name"].forEach(function(i){$(i).value="";});["t_long","t_rural","t_preg","t_imm","t_epi"].forEach(function(i){$(i).checked=false;});SELT={};PSELT={};QP="";renderT();};
 })();
 </script>
 </body>
