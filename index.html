@@ -491,6 +491,7 @@ var G_PRO=[
  ["pro_ped","Professionnel de la petite enfance, assistant maternel ou baby-sitter régulier"],
  ["pro_nourrisson","Travaille au contact de nouveau-nés et de nourrissons de moins de 6 mois"],
  ["pro_sang","Autre exposition professionnelle ou bénévole au sang ou aux produits biologiques (secouriste, gardien de prison, policier, tatoueur, éboueur, égoutier)"],
+ ["pro_soudeur","Soudeur ou travailleur de la métallurgie régulièrement exposé aux fumées de soudage"],
  ["thanato","Thanatopracteur"],
  ["pro_eaux","Traitement des eaux usées ou des égouts"],
  ["pro_resto","Préparation alimentaire en restauration collective"],
@@ -723,8 +724,8 @@ function evaluate(P){
   function pertDue(){return !lp||lp<addY(now,-5);}
   function merge(txt){var f=null;out.reco.forEach(function(e){if(/^dTcaP/.test(e.v))f=e;});if(!f)return false;f.t+=" "+txt;return true;}
   if(pregnant){
-   var txt="Une dose de dTcaP à chaque grossesse, quel que soit le statut vaccinal antérieur, dès le 2e trimestre (16 SA) et de préférence entre 20 et 36 SA. Intervalle d'au moins 2 semaines avec Abrysvo.";
-   if(sa&&sa<16)txt+=" Terme actuel "+sa+" SA, à programmer à partir de 16 SA.";
+   var txt="Une dose de dTcaP à chaque grossesse, quel que soit le statut vaccinal antérieur, dès le 2e trimestre, de préférence entre 20 et 36 SA et au plus tard un mois avant l'accouchement. Intervalle d'au moins 2 semaines avec Abrysvo.";
+   if(sa&&sa<20)txt+=" Terme actuel "+sa+" SA, à programmer de préférence à partir de 20 SA.";
    if(sa&&sa>36)txt+=" Terme actuel "+sa+" SA, au-delà de la fenêtre préférentielle. Vaccination en post-partum immédiat à défaut.";
    R("Coqueluche (dTcaP), grossesse",txt,cref);
   }
@@ -896,8 +897,8 @@ function evaluate(P){
  /* ===== Pneumocoque ===== */
  (function(){
   var ref="chap. 2.13, p. 29-30",nm="Pneumocoque",
-      risk=immuno||has("asplenie")||tag("pnc").length>0||has("attente_greffe")&&has("irc");
-  var why2=why("pnc",[].concat(immuno?["immunodépression"]:[]).concat(has("asplenie")?["asplénie"]:[]));
+      risk=immuno||has("asplenie")||tag("pnc").length>0||has("attente_greffe")&&has("irc")||(ageY>=18&&has("pro_soudeur"));
+  var why2=why("pnc",[].concat(immuno?["immunodépression"]:[]).concat(has("asplenie")?["asplénie"]:[]).concat(ageY>=18&&has("pro_soudeur")?["exposition régulière aux fumées de soudage"]:[]));
   var pc=n("pnc");
   if(ageM<24){
    var exp=risk?(ageM>=11?4:(ageM>=4?3:(ageM>=3?2:(ageM>=2?1:0)))):(ageM>=11?3:(ageM>=4?2:(ageM>=2?1:0)));
@@ -916,7 +917,7 @@ function evaluate(P){
    var why3=why2.slice();if(ageY>=65)why3.unshift("65 ans et plus");
    if(ageY>=65||risk){
     var nm2=nm+(ageY>=65&&!risk?", 65 ans et plus":", adulte à risque élevé");
-    var base="Une dose unique de Prevenar 20 (VPC20) ou de Capvaxive (VPC21). Rappel non établi, intérêt d'une administration séquentielle non établi.";
+    var base="Une dose unique de Capvaxive (VPC21), vaccin à privilégier selon la HAS (juillet 2026). Prevenar 20 (VPC20) reste possible selon le calendrier 2026. Rappel non établi, intérêt d'une administration séquentielle non établi.";
     if(hist==="vpc2021")OK(nm,"Vaccination antérieure par VPC20 ou VPC21, pas de rappel établi à ce jour.",ref);
     else if(hist===""){R(nm2,"Indication "+J(why3)+". "+base,ref);}
     else if(hist==="vpc13"||hist==="vpp23"){
@@ -1432,7 +1433,7 @@ function rxPart(e,P,p,i){
  if(pd){
   pd.list.forEach(function(x,k){s.push((k===0?"":"puis ")+inj+(k===0&&!x.late&&!x.fut?" le ":" à partir du ")+fmt(x.date)+(x.age&&x.fut?" (âge de "+x.age+" mois)":""));});
  } else s.push(inj+", selon le calendrier vaccinal en vigueur"+(c?"":" (voie et dose selon le résumé des caractéristiques du produit)"));
- if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("Grossesse, une dose de dTcaP dès 16 SA, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
+ if(P.F&&P.has("enceinte")&&/^dTcaP|^Coqueluche \(dTcaP/.test(e.v))s.push("Grossesse, une dose de dTcaP dès le 2e trimestre, de préférence entre 20 et 36 SA"+(P.sa?" (terme actuel "+P.sa+" SA)":"")+". Les dates ci-dessus sont à adapter au terme.");
  if(p.f.hexa&&TETRA.indexOf(p.sel)>-1)s.push("Vaccin tétravalent prescrit à la place de l'hexavalent, Haemophilus influenzae b et hépatite B à prescrire séparément.");
  if(APX.dtpLast&&/^dTcaP|^Coqueluche \(dTcaP|^Diphtérie|^dTP/.test(e.v))s.push("Date de la dernière dose de dTP approximative (jour ou mois estimé), à confirmer avec le patient ou le carnet.");
  if(e.warn&&e.warn.length)s.push("Hors recommandation du calendrier 2026, prescription décidée par le prescripteur.");
